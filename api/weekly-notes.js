@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { session, reply } from '../server/common.js';
-import { weekNumber } from '../server/weekly-calendar.js';
+import { weekNumber } from '../server/game-rules.js';
 
 const IMAGE_TYPES = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif'

@@ -1,5 +1,6 @@
 // Read-only on purpose. Juan publishes by editing server/weekly-notes.json in GitHub.
 import { DEVICE_MODE } from './device-mode.js';
+import {weekNumber} from './game-rules.js';
 import { loadContent, text, readNotes } from './content-loader.js';
 const $ = id => document.getElementById(id);
 let start = '2026-11-18';

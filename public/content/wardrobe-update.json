@@ -1,0 +1,39 @@
+{
+  "wardrobe": {
+    "journeyIntro": "Open your Palace once a day to collect a login day. Days don’t need to be in a row ♡"
+  },
+  "outfits": {
+    "jubilee": {
+      "name": "Jubilee · Sparkle princess",
+      "hint": "Log in on 15 days"
+    },
+    "jubilee-midnight": {
+      "name": "Jubilee · Midnight Mutant",
+      "hint": "Log in on 30 days"
+    },
+    "rafayel": {
+      "name": "Rafayel’s little artist",
+      "hint": "Reach 2,000 sparkle points in Princess Drop"
+    },
+    "pokemon-pack": {
+      "name": "Princess booster pack",
+      "hint": "Open 10 weekly blind boxes"
+    },
+    "firestarter": {
+      "name": "K/DA Firestarter",
+      "hint": "Own all seven squishies and log in on 15 days"
+    },
+    "reze": {
+      "name": "Reze",
+      "hint": "Escape IDV Hunt 10 times"
+    },
+    "cissia": {
+      "name": "Cissia · Little case specialist",
+      "hint": "Make 5 cabinet wishes and 3 roulette wishes"
+    }
+  },
+  "journey": {
+    "intro": "Open your Palace once a day to collect a login day. Days don’t need to be in a row ♡",
+    "labels": {}
+  }
+}
