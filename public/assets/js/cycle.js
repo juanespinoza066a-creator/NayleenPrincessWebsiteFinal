@@ -1,16 +1,28 @@
+import {openCloudPage} from './cloud-pages.js';
 import {openPersonalPage} from './personal-pages.js';
 import {localDay, validDay, daysBetween, readableDay} from './calendar-dates.js';
 import {periodEstimate, shiftedDay} from './cycle-estimate.js';
 
 const $ = id => document.getElementById(id);
 const page = await openPersonalPage('cycle');
-if (page) openCalendar();
+if (page) await openCalendar();
 
-function openCalendar() {
-    const saved = page.read([]);
+async function openCalendar() {
+    let cloud;
+    try {
+        cloud = await openCloudPage(page.profile,'cycle');
+        const local = page.read([]), localLH = page.read([],':lh');
+        if (!cloud.revision && (local.length || localLH.length)) {
+            await cloud.write({periods:local,lh:localLH});
+            page.forget();
+            page.forget(':lh');
+        }
+    } catch(error) { cloud=null; $('cycle-current').textContent = error.message; }
+    const saved = cloud?.value?.periods ?? [];
     let entries = (Array.isArray(saved) ? saved : []).filter(e => e && validDay(e.start) &&
         (!e.end || (validDay(e.end) && e.end >= e.start)));
-    const savedTests = page.read([], ':lh');
+    const savedTests = cloud?.value?.lh;
+    let saving = false;
     let tests = new Set((Array.isArray(savedTests) ? savedTests : []).filter(validDay));
     let selected = localDay(), month = selected.slice(0, 7), editing = '';
     let tracking = location.hash === '#period', events = [], datesLoaded = false;
@@ -46,10 +58,18 @@ function openCalendar() {
         start.focus();
     }
     function inform(text) { message.textContent = text; }
-    function commit(next) {
-        if (!page.write(next)) { inform('This device couldn’t save the dates.'); return false; }
-        entries = next;
-        return true;
+    async function commit(next, lh = tests) {
+        if (saving) return false;
+        if (!cloud) { inform('Connect and reopen Calendar to save.'); return false; }
+        saving = true;
+        inform('Saving to your Palace…');
+        try {
+            await cloud.write({periods:next,lh:[...lh]});
+            entries = next;
+            tests = lh;
+            return true;
+        } catch(error) { inform(error.message); return false; }
+        finally { saving = false; }
     }
     function drawMonth(estimate, current, ranges, focus = false) {
         const first = new Date(month + '-01T00:00:00Z');
@@ -157,9 +177,9 @@ function openCalendar() {
                 button.onclick = action;
                 return button;
             };
-            item.append(dates, control('Edit', () => edit(row)), control('Delete', () => {
+            item.append(dates, control('Edit', () => edit(row)), control('Delete', async () => {
                 if (!confirm('Delete the entry for ' + readableDay(row.start) + '?')) return;
-                if (commit(entries.filter(entry => entry.start !== row.start))) {
+                if (await commit(entries.filter(entry => entry.start !== row.start))) {
                     if (editing === row.start) resetEditor();
                     render();
                     inform('Entry deleted.');
@@ -200,7 +220,7 @@ function openCalendar() {
     $('calendar-today').onclick = () => go(today());
     $('cycle-cancel').onclick = () => resetEditor(true);
     start.onchange = () => { end.min = start.value; };
-    function savePeriod(from, to, previous = '') {
+    async function savePeriod(from, to, previous = '') {
         const current = today();
         if (!validDay(from) || from > current || (to && (!validDay(to) || to < from || to > current))) {
             inform('Choose dates in order, no later than today.');
@@ -213,10 +233,10 @@ function openCalendar() {
             inform('Those dates overlap an existing entry. Edit that entry to update it.');
             return false;
         }
-        if (!commit([...remaining, {start:from, end:to}])) return false;
+        if (!await commit([...remaining, {start:from, end:to}])) return false;
         resetEditor();
         render();
-        inform('Saved on this device.');
+        inform('Saved to your Palace.');
         return true;
     }
     $('cycle-form').onsubmit = event => {
@@ -232,15 +252,14 @@ function openCalendar() {
         const latest = [...entries].sort((a,b) => b.start.localeCompare(a.start))[0];
         if (latest && !latest.end) savePeriod(latest.start, selected, latest.start);
     };
-    $('log-lh').onclick = () => {
+    $('log-lh').onclick = async () => {
         if (selected > today()) return;
         const next = new Set(tests);
         if (next.has(selected)) next.delete(selected);
         else next.add(selected);
-        if (!page.write([...next].sort(), ':lh')) { inform('This device couldn’t save the result.'); return; }
-        tests = next;
+        if (!await commit(entries,next)) return;
         render();
-        inform(tests.has(selected) ? 'Positive LH test logged on this device.' : 'Logged test removed.');
+        inform(tests.has(selected) ? 'Positive LH test saved to your Palace.' : 'Logged test removed.');
     };
     $('load-special').onclick = async event => {
         const button = event.currentTarget;

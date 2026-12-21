@@ -3,7 +3,7 @@ import {body, db, reply, sameOrigin, session} from '../server/common.js';
 const profiles = new Set(['juan', 'nayleen', 'testing']);
 const colors = new Set(['#70468a', '#ba466d', '#44776b', '#303047']);
 const drafts = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-function validDrawing(strokes) {
+export function validDrawing(strokes) {
     if (!Array.isArray(strokes) || strokes.length > 100) return false;
     let total = 0;
     return strokes.every(stroke => {

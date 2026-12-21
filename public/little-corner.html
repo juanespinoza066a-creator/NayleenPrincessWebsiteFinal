@@ -18,21 +18,22 @@
     <a class="garden-back" href="carnival.html"><span aria-hidden="true">‹</span> Palace</a>
     <h1>Our Little Corner</h1>
   </header>
-  <div id="corner-status" class="sr-only" role="status"></div>
+  <p id="corner-status" class="corner-save" role="status"></p>
   <div data-personal-page hidden>
     <section class="garden-play" aria-label="Your garden">
-      <div class="garden-stage" id="garden-stage" data-theme="lilies">
+      <div class="garden-stage" id="garden-stage" data-theme="garden">
         <div class="garden-vignette" aria-hidden="true"></div>
         <div class="garden-counter">
           <strong id="tree-age"></strong>
           <span>Together since August 2, 2026</span>
+          <span id="tree-stage-label"></span>
         </div>
         <div class="garden-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="garden-grow" id="garden-tree" data-stage="seed">
           <span class="garden-seed" aria-hidden="true"></span>
           <span class="garden-shoot" aria-hidden="true"></span>
           <img class="garden-tree-art" src="assets/images/garden/blossom-tree.webp" alt="Our blossoming tree">
-          <div class="garden-ornaments" id="garden-ornaments" aria-hidden="true"></div>
+          
         </div>
         <div id="garden-decor" class="garden-floor-decor" aria-hidden="true"></div>
         <div class="garden-gallery" id="garden-frames" aria-label="Memory frames"></div>
@@ -40,22 +41,16 @@
           <img src="assets/images/espurr-princess.webp" alt="">
         </button>
         <p id="garden-speech" class="garden-speech" hidden></p>
-        <button id="water-tree" class="garden-water" type="button"><span aria-hidden="true">✧</span> Water</button>
       </div>
       <div class="garden-editor">
         <div class="garden-tabs" role="tablist" aria-label="Customize your garden">
           <button role="tab" type="button" id="tab-scenery" aria-controls="panel-scenery" aria-selected="true"><span aria-hidden="true">☾</span> Scenery</button>
           <button role="tab" type="button" id="tab-decor" aria-controls="panel-decor" aria-selected="false" tabindex="-1"><span aria-hidden="true">✿</span> Decor</button>
-          <button role="tab" type="button" id="tab-photos" aria-controls="panel-photos" aria-selected="false" tabindex="-1"><span aria-hidden="true">▧</span> Memories</button>
         </div>
         <section id="panel-scenery" role="tabpanel" aria-labelledby="tab-scenery"><div id="scenery-choices" class="garden-choices"></div></section>
-        <section id="panel-decor" role="tabpanel" aria-labelledby="tab-decor" hidden><div id="decor-choices" class="garden-choices"></div></section>
-        <section id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
-          <div class="garden-choices" id="frame-choices"></div>
-          <form id="garden-memory">
-            <label for="garden-caption">A memory beneath the tree</label>
-            <div class="personal-actions"><input id="garden-caption" maxlength="160" placeholder="A favorite moment…"><button class="button soft" type="submit">Save</button></div>
-          </form>
+        <section id="panel-decor" role="tabpanel" aria-labelledby="tab-decor" hidden>
+          <div class="garden-slot-bar" id="decor-slots" aria-label="Collectible placements"></div>
+          <div id="decor-choices" class="garden-choices"></div>
         </section>
       </div>
     </section>

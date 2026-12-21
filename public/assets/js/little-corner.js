@@ -1,292 +1,170 @@
 import {openPersonalPage} from './personal-pages.js';
+import {openCloudPage} from './cloud-pages.js';
 import {localDay, daysBetween} from './calendar-dates.js';
-import {frameAlbum, photoKey, photoUrl, weeklyPhotos} from './garden-photos.js';
+import {photoUrl, weeklyPhotos, frameAlbum} from './garden-photos.js';
+import {DEVICE_MODE, deviceSaveKey, readDeviceData} from './device-mode.js';
+import {ROOMS, PRIZES, OUTFITS} from './game-rules.js';
+import {thumbnail} from './artwork.js';
 
-const ANNIVERSARY = '2026-08-02';
-const themes = [
-    {id:'lilies', name:'Lily garden', image:'rooms/lilies.webp'},
-    {id:'stars', name:'Starlit room', image:'rooms/stars.webp'},
-    {id:'brew', name:'Cozy café', image:'rooms/brew.webp'}
-];
-const decor = [
-    {id:'lilies', name:'Lilies', image:'collectibles/lilies.webp', left:'33%'},
-    {id:'frog', name:'Frog plush', image:'collectibles/frog.webp', left:'49%'},
-    {id:'bunny', name:'Bunny plush', image:'collectibles/bunny.webp', right:'5%'},
-    {id:'ribbon', name:'Palace ribbons', image:'garden/ribbon.webp', branch:true},
-    {id:'rose', name:'Keepsake rose', image:'collectibles/rose.webp', right:'24%'},
-    {id:'lantern', name:'Hanging stars', image:'garden/star.webp', branch:true}
-];
 const $ = id => document.getElementById(id);
+const status = $('corner-status');
 const page = await openPersonalPage('tree');
-if (page) setupGarden();
-
-function choice({name, image}, action) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'garden-choice';
-    if (image) {
-        const art = document.createElement('img');
-        art.alt = '';
-        art.src = 'assets/images/' + image;
-        button.append(art);
-    }
-    const label = document.createElement('span');
-    label.textContent = name;
-    button.append(label);
-    button.onclick = action;
-    return button;
+if (page) {
+    try { await setupGarden(await openCloudPage(page.profile,'garden')); }
+    catch(error) { status.textContent=error.message; }
 }
 
-function validFrame(f) {
-    return f && Number.isInteger(f.week) && f.week >= 1 && f.week <= 52 &&
-        Number.isInteger(f.index) && f.index >= 0 && f.index < 16;
-}
-
-function setupGarden() {
-    const saved = page.read({});
-    const state = {
-        theme:themes.some(theme => theme.id === saved?.theme) ? saved.theme : 'lilies',
-        decor:Array.isArray(saved?.decor) ? saved.decor.filter(id => decor.some(item => item.id === id)) :
-            ['lilies', 'frog', ...(saved?.decorations?.includes('bows') ? ['ribbon'] : []),
-                ...(saved?.decorations?.some(x => x === 'stars' || x === 'hearts') ? ['lantern'] : [])],
-        frames:Array.from({length:3}, (_, i) => validFrame(saved?.frames?.[i]) ? saved.frames[i] : null),
-        caption:typeof saved?.caption === 'string' ? saved.caption.slice(0, 160) : '',
-        watered:typeof saved?.watered === 'string' ? saved.watered : ''
+async function setupGarden(cloud) {
+    const stage=$('garden-stage'), tree=$('garden-tree'), frames=$('garden-frames'), picker=$('garden-picker');
+    const sceneryChoices=$('scenery-choices'), decorChoices=$('decor-choices'), slots=$('decor-slots');
+    const pickerStatus=$('picker-status'), retry=$('retry-photos'), photos=$('memory-photos'), remove=$('remove-photo');
+    const local=DEVICE_MODE ? readDeviceData(deviceSaveKey(page.profile))?.state : null;
+    const outfit=OUTFITS.find(x=>x.id===(local?.outfit || cloud.outfit)) ?? OUTFITS[0];
+    $('garden-espurr').firstElementChild.src=outfit.image;
+    $('garden-espurr').setAttribute('aria-label','Say hello to Espurr in '+outfit.name);
+    const inventory=new Set(local?.prizes ?? cloud.owned ?? []);
+    const collectibles=PRIZES.filter(x=>inventory.has(x.id));
+    const old=page.read(null), aliases={lilies:'garden',brew:'cafe'};
+    const validFrame=f=>f && Number.isInteger(f.week) && f.week>=1 && f.week<=52 && Number.isInteger(f.index) && f.index>=0 && f.index<16;
+    let state=cloud.value ?? {
+        theme:ROOMS.some(room=>room.id===(aliases[old?.theme] ?? old?.theme)) ? aliases[old?.theme] ?? old?.theme : (local?.room || cloud.room || 'garden'),
+        decor:Array.from({length:6},(_,i)=>collectibles.some(x=>x.id===old?.decor?.[i])?old.decor[i]:null),
+        frames:Array.from({length:3},(_,i)=>validFrame(old?.frames?.[i])?{week:old.frames[i].week,index:old.frames[i].index}:null)
     };
-    const stage = $('garden-stage'), gardenTree = $('garden-tree'), status = $('corner-status');
-    const picker = $('garden-picker'), pickerStatus = $('picker-status'), photos = $('memory-photos');
-    const retry = $('retry-photos'), remove = $('remove-photo'), album = frameAlbum(page.profile);
-    const tabs = [...document.querySelectorAll('[role="tab"]')];
-    const frameButtons = [], frameUrls = new Map();
-    let pickerSlot = 0, pickerRequest = null, catalog = null, selecting = false, speechTimer, line = 0, frameRender = 0;
-    $('garden-caption').value = state.caption;
-
-    function keep(next, message) {
-        if (!page.write(next)) {
-            status.textContent = 'Couldn’t save on this device.';
-            say(status.textContent);
-            return false;
+    if (!cloud.revision && old) {
+        try {
+            await cloud.write(state);
+            page.forget();
+            const album=frameAlbum(page.profile);
+            for (const frame of (old.frames ?? []).filter(validFrame)) void album.remove(frame);
+        } catch(error) { status.textContent=error.message; }
+    }
+    let selectedSlot=0, frameSlot=0, pending=false, catalog, photoLoading=false, timer;
+    const positions=[[30,8],[42,6],[54,8],[66,9],[17,14],[77,15]];
+    function card(name, image, action) {
+        const button=document.createElement('button'), label=document.createElement('span');
+        button.type='button';button.className='garden-choice';button.onclick=action;
+        if(image) {
+            const img=document.createElement('img');img.alt='';img.src=thumbnail(image);img.loading='lazy';
+            button.append(img);
         }
-        Object.assign(state, next);
-        status.textContent = message;
-        return true;
+        label.textContent=name;button.append(label);
+        return button;
     }
-    function say(message) {
-        const speech = $('garden-speech');
-        speech.textContent = message;
-        speech.hidden = false;
-        clearTimeout(speechTimer);
-        speechTimer = setTimeout(() => { speech.hidden = true; }, 3400);
+    async function keep(next) {
+        if (pending) return false;
+        pending=true;status.textContent='Saving to your Palace…';
+        try { await cloud.write(next);state=next;status.textContent='Saved to your Palace.';return true; }
+        catch(error) { status.textContent=error.message;return false; }
+        finally { pending=false; }
     }
-    function renderAge() {
-        const day = localDay();
-        const days = Math.max(0, daysBetween(ANNIVERSARY, day));
-        $('tree-age').textContent = new Intl.NumberFormat().format(days) + (days === 1 ? ' day together' : ' days together');
-        gardenTree.dataset.stage = days === 0 ? 'seed' : days < 14 ? 'sprout' : days < 65 ? 'sapling' : 'tree';
-        gardenTree.style.setProperty('--growth', String(days < 14 ? .85 : Math.min(1.06, .38 + Math.log1p(days) / 8)));
-        $('water-tree').disabled = state.watered === day;
-        $('water-tree').lastChild.textContent = state.watered === day ? ' Watered today' : ' Water';
+    function growth() {
+        const days=Math.max(0,daysBetween('2026-08-02',localDay())), week=Math.floor(days/7);
+        $('tree-age').textContent=days+(days===1?' day together':' days together');
+        const [stage,label]=week===0 ? ['seed','Seed'] : week<4 ? ['sprout','Sprout'] :
+            week<14 ? ['sapling','Sapling'] : week<40 ? ['budding','Budding tree'] : ['tree','Blossom tree'];
+        tree.dataset.stage=stage;
+        $('tree-stage-label').textContent=label+' · Week '+(week+1);
+        tree.style.setProperty('--growth',String(Math.min(.9, .24+Math.log1p(week)*.135)));
     }
-    function toggleTab(tab) {
-        for (const option of tabs) {
-            const active = option === tab;
-            option.setAttribute('aria-selected', String(active));
-            option.tabIndex = active ? 0 : -1;
-            $(option.getAttribute('aria-controls')).hidden = !active;
-        }
-    }
-    for (const tab of tabs) {
-        tab.onclick = () => toggleTab(tab);
-        tab.onkeydown = event => {
-            const index = tabs.indexOf(tab);
-            const selected = {ArrowLeft:(index + tabs.length - 1) % tabs.length, ArrowRight:(index + 1) % tabs.length, Home:0, End:tabs.length - 1}[event.key];
-            if (selected === undefined) return;
-            event.preventDefault();
-            toggleTab(tabs[selected]);
-            tabs[selected].focus();
-        };
-    }
-    const themeChoices = themes.map(theme => choice(theme, () => {
-        if (keep({...state, theme:theme.id}, theme.name + ' selected.')) renderStyle();
-    }));
-    const decorChoices = decor.map(item => choice(item, () => {
-        const selected = state.decor.includes(item.id);
-        const next = selected ? state.decor.filter(id => id !== item.id) : [...state.decor, item.id];
-        if (keep({...state, decor:next}, item.name + (selected ? ' removed.' : ' placed.'))) renderStyle();
-    }));
-    $('scenery-choices').append(...themeChoices);
-    $('decor-choices').append(...decorChoices);
-    function renderStyle() {
-        stage.dataset.theme = state.theme;
-        themes.forEach((theme, i) => themeChoices[i].setAttribute('aria-pressed', String(theme.id === state.theme)));
-        const floor = [], branches = [];
-        decor.forEach((item, i) => {
-            const on = state.decor.includes(item.id);
-            decorChoices[i].setAttribute('aria-pressed', String(on));
-            if (!on) return;
-            const icon = () => {
-                const image = document.createElement('img');
-                image.src = 'assets/images/' + item.image;
-                image.alt = '';
-                return image;
-            };
-            if (item.branch) {
-                const placements = item.id === 'ribbon' ? [[29,34],[64,41],[48,19]] : [[42,33],[60,48],[26,51]];
-                for (const [x,y] of placements) {
-                    const image = icon();
-                    image.style.left = x + '%';
-                    image.style.top = y + '%';
-                    branches.push(image);
-                }
-            } else {
-                const image = icon();
-                image.style.left = item.left || 'auto';
-                image.style.right = item.right || 'auto';
-                floor.push(image);
-            }
+    const tabs=[...document.querySelectorAll('[role="tab"]')];
+    function showTab(i, focus=false) {
+        tabs.forEach((tab,n)=>{
+            tab.setAttribute('aria-selected',String(i===n));
+            tab.tabIndex=i===n?0:-1;
+            $(tab.getAttribute('aria-controls')).hidden=i!==n;
         });
-        $('garden-decor').replaceChildren(...floor);
-        $('garden-ornaments').replaceChildren(...branches);
+        if(focus)tabs[i].focus();
     }
-
-    function renderFrames() {
-        const generation = ++frameRender;
-        state.frames.forEach(async (frame, i) => {
-            const button = frameButtons[i];
-            const label = 'Frame ' + (i + 1);
-            const previousUrl = frameUrls.get(i);
-            if (previousUrl) {
-                URL.revokeObjectURL(previousUrl);
-                frameUrls.delete(i);
-            }
-            button.textContent = '+';
-            button.setAttribute('aria-label', (frame ? 'Change photo in ' : 'Add photo to ') + label);
-            $('frame-choices').children[i].lastChild.textContent = label + (frame ? ' · Change' : ' · Add');
-            if (!frame) return;
-            const blob = await album.read(frame);
-            if (frameRender !== generation) return;
-            const image = document.createElement('img');
-            image.alt = frame.alt || 'Memory from week ' + frame.week;
-            image.onerror = () => image.remove();
-            image.src = blob ? URL.createObjectURL(blob) : photoUrl(frame);
-            if (blob) frameUrls.set(i, image.src);
-            button.append(image);
-        });
+    tabs.forEach((tab,i)=>{
+        tab.onclick=()=>showTab(i);
+        tab.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();showTab(event.key==='Home'?0:event.key==='End'?1:1-i,true);}};
+    });
+    const choices=ROOMS.map(room=>card(room.name,room.image,async()=>{
+        if(await keep({...state,theme:room.id}))drawScene();
+    }));
+    sceneryChoices.append(...choices);
+    function drawScene() {
+        const room=ROOMS.find(x=>x.id===state.theme) ?? ROOMS[0];
+        stage.dataset.theme=room.id;stage.classList.add('garden-stage-design');
+        stage.style.backgroundImage=room.image?'url("'+room.image+'")':'linear-gradient('+room.wall+' 76%,'+room.floor+' 76%)';
+        choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(ROOMS[i].id===room.id)));
+        $('garden-decor').replaceChildren(...state.decor.flatMap((id,i)=>{
+            const item=collectibles.find(x=>x.id===id);
+            if(!item)return [];
+            const img=document.createElement('img');img.alt='';img.src=item.image;
+            img.style.left=positions[i][0]+'%';img.style.bottom=positions[i][1]+'%';
+            return [img];
+        }));
     }
-    function openPicker(slot) {
-        if (selecting) return;
-        pickerSlot = slot;
-        $('picker-title').textContent = 'Choose a photo for frame ' + (slot + 1);
-        remove.hidden = !state.frames[slot];
-        if (!picker.open) picker.showModal();
-        if (catalog) renderPicker();
-        else void loadPhotos();
+    async function place(id) {
+        const next=[...state.decor];next[selectedSlot]=id;
+        if(await keep({...state,decor:next})) {drawScene();drawDecor();}
     }
-    function renderPicker() {
-        retry.hidden = true;
-        pickerStatus.textContent = catalog.length ? '' : 'No published weekly photos yet.';
-        const current = state.frames[pickerSlot];
-        photos.replaceChildren(...catalog.map(frame => {
-            let ready = false;
-            const button = choice({name:frame.label}, async () => {
-                if (selecting || !ready) return;
-                selecting = true;
-                retry.hidden = true;
-                pickerStatus.textContent = 'Placing your photo…';
-                const slot = pickerSlot;
-                const next = [...state.frames];
-                const replaced = next[slot];
-                next[slot] = {week:frame.week, index:frame.index, alt:frame.alt};
-                try {
-                    await album.remember(frame, img);
-                    if (!keep({...state, frames:next}, 'Memory framed.')) {
-                        pickerStatus.textContent = status.textContent;
-                        return;
-                    }
-                    if (replaced && !next.some(f => f && photoKey(f) === photoKey(replaced))) void album.remove(replaced);
-                    picker.close();
-                    renderFrames();
-                    say('A memory to keep ♡');
-                } finally { selecting = false; }
-            });
-            button.setAttribute('aria-label', frame.label + ' · Photo ' + (frame.index + 1));
-            button.setAttribute('aria-pressed', String(Boolean(current && photoKey(current) === photoKey(frame))));
-            const img = document.createElement('img');
-            img.alt = frame.alt;
-            img.loading = 'lazy';
-            button.disabled = true;
-            img.onload = () => { ready = true; button.disabled = false; };
-            img.onerror = () => {
-                button.lastChild.textContent = frame.label + ' · Unavailable';
-                retry.hidden = false;
-            };
-            img.src = photoUrl(frame);
-            button.prepend(img);
+    function drawDecor() {
+        slots.replaceChildren(...positions.map((_,i)=>{
+            const button=card('Spot '+(i+1),null,()=>{selectedSlot=i;drawDecor();slots.children[i].focus();});
+            button.setAttribute('aria-pressed',String(i===selectedSlot));
+            return button;
+        }));
+        decorChoices.replaceChildren(...collectibles.map(item=>{
+            const button=card(item.name,item.image,()=>void place(item.id));
+            button.setAttribute('aria-pressed',String(state.decor[selectedSlot]===item.id));
+            return button;
+        }),card('Empty spot',null,()=>void place(null)));
+    }
+    function drawFrames(){
+        frames.replaceChildren(...state.frames.map((frame,i)=>{
+            const button=document.createElement('button');
+            button.type='button';button.className='garden-frame';button.textContent='+';
+            button.setAttribute('aria-label',(frame?'Change photo in frame ':'Add photo to frame ')+(i+1));
+            button.onclick=()=>openPicker(i);
+            if(frame){const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=photoUrl(frame);img.onerror=()=>img.remove();button.append(img);}
             return button;
         }));
     }
-    async function loadPhotos() {
-        if (pickerRequest) return pickerRequest;
-        photos.replaceChildren();
-        retry.hidden = true;
-        pickerStatus.textContent = 'Opening your weekly photos…';
-        pickerRequest = (async () => {
-            try {
-                const response = await fetch('api/weekly-notes', {credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(10000)});
-                if (response.status === 401) throw Error('Sign in online to open your weekly photos.');
-                if (!response.ok) throw Error('Couldn’t reach your weekly photos.');
-                const {notes} = await response.json();
-                if (!Array.isArray(notes)) throw Error('The weekly photos couldn’t load.');
-                catalog = weeklyPhotos(notes);
-                renderPicker();
-            } catch (error) {
-                pickerStatus.textContent = navigator.onLine ? error.message : 'Connect to open your weekly photos.';
-                retry.hidden = false;
-            } finally { pickerRequest = null; }
-        })();
-        return pickerRequest;
+    function openPicker(i){
+        frameSlot=i;
+        $('picker-title').textContent='Choose a photo for frame '+(i+1);
+        remove.hidden=!state.frames[i];
+        picker.showModal();
+        if(catalog)drawPhotos();else void loadPhotos();
     }
-    retry.onclick = () => { catalog = null; void loadPhotos(); };
-    $('close-picker').onclick = () => { if (!selecting) picker.close(); };
-    picker.oncancel = event => { if (selecting) event.preventDefault(); };
-    remove.onclick = () => {
-        if (selecting) return;
-        const removed = state.frames[pickerSlot];
-        const next = state.frames.map((frame, i) => i === pickerSlot ? null : frame);
-        if (!keep({...state, frames:next}, 'Frame emptied.')) return;
-        if (removed && !next.some(frame => frame && photoKey(frame) === photoKey(removed))) void album.remove(removed);
-        picker.close();
-        renderFrames();
-    };
-    for (let i = 0; i < 3; i++) {
-        const button = choice({name:'Frame ' + (i + 1)}, () => openPicker(i));
-        $('frame-choices').append(button);
-        const frame = document.createElement('button');
-        frame.type = 'button';
-        frame.className = 'garden-frame';
-        frame.onclick = () => openPicker(i);
-        frameButtons.push(frame);
-        $('garden-frames').append(frame);
+    function drawPhotos(){
+        retry.hidden=true;
+        pickerStatus.textContent=catalog.length?'':'No published weekly photos yet.';
+        photos.replaceChildren(...catalog.map(frame=>{
+            const button=card(frame.label,null,()=>void setFrame({week:frame.week,index:frame.index}));
+            const img=document.createElement('img');img.alt=frame.alt;img.loading='lazy';
+            button.disabled=true;img.onload=()=>{button.disabled=false;};
+            img.onerror=()=>{retry.hidden=false;button.lastChild.textContent=frame.label+' · Unavailable';};
+            img.src=photoUrl(frame);button.prepend(img);return button;
+        }));
     }
-    $('garden-espurr').onclick = () => {
-        const lines = [state.caption || 'I saved you a spot by our tree ♡', 'We’ve grown a little more today!', 'The blossoms are keeping our memories safe.'];
-        say(lines[line++ % lines.length]);
+    async function loadPhotos(){
+        if(photoLoading)return;
+        photoLoading=true;retry.hidden=true;pickerStatus.textContent='Opening your weekly photos…';
+        try{
+            const response=await fetch('api/weekly-notes',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+            if(!response.ok)throw Error('Connect and sign in to open your weekly photos.');
+            const {notes}=await response.json();catalog=weeklyPhotos(notes);drawPhotos();
+        }catch(error){pickerStatus.textContent=error.message;retry.hidden=false;}
+        finally{photoLoading=false;}
+    }
+    async function setFrame(frame){
+        const next=state.frames.map((item,i)=>i===frameSlot?frame:item);
+        if(await keep({...state,frames:next})){picker.close();drawFrames();}
+        else pickerStatus.textContent=status.textContent;
+    }
+    retry.onclick=()=>void loadPhotos();
+    remove.onclick=()=>void setFrame(null);
+    $('close-picker').onclick=()=>{if(!pending)picker.close();};
+    picker.oncancel=event=>{if(pending)event.preventDefault();};
+    $('garden-espurr').onclick=()=>{
+        const speech=$('garden-speech');
+        speech.textContent='Come sit by our little tree ♡';speech.hidden=false;
+        clearTimeout(timer);timer=setTimeout(()=>{speech.hidden=true;},3000);
     };
-    $('garden-memory').onsubmit = event => {
-        event.preventDefault();
-        if (keep({...state, caption:$('garden-caption').value.trim()}, 'Memory saved.')) say('I’ll keep it safe ♡');
-    };
-    $('water-tree').onclick = () => {
-        const today = localDay();
-        if (state.watered === today || !keep({...state, watered:today}, 'Tree watered today.')) return;
-        renderAge();
-        stage.classList.add('garden-bloom');
-        setTimeout(() => stage.classList.remove('garden-bloom'), 1400);
-        say('A little love goes a long way ♡');
-    };
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAge(); });
-    setInterval(renderAge, 60000);
-    renderAge();
-    renderStyle();
-    renderFrames();
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)growth();});
+    growth();drawScene();drawDecor();drawFrames();
 }

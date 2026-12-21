@@ -3,10 +3,10 @@
 <title>Shared notes · Nayleen’s Palace</title>
 <link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css"><script src="settings.js"></script><script type="module" src="assets/js/shared-notes.js"></script></head>
 <body class="personal-page"><main>
-<header class="palace-header"><a class="brand" href="little-corner.html">‹ Our little corner</a><nav><a href="journal.html">Weekly notes</a><a href="carnival.html">Palace</a></nav></header>
+<header class="calendar-header"><a class="button soft" href="carnival.html">‹ Palace</a><h1>Notes</h1></header>
 <p id="shared-status" role="status"></p>
 <div data-personal-page hidden>
-<section class="personal-card"><h1>Notes between Nayleen and Juan</h1>
+<nav class="personal-actions" aria-label="Notes views"><a class="button soft" href="notes.html">My notes</a><a class="button" href="shared-notes.html" aria-current="page">Shared letters</a></nav><section class="personal-card"><h2>Notes between Nayleen and Juan</h2>
 <label id="recipient-picker" hidden>Inbox <select id="note-recipient"><option value="nayleen">Nayleen</option><option value="testing">Second inbox</option></select></label>
 
 <form id="shared-compose" hidden>
@@ -15,7 +15,7 @@
 <div class="personal-actions"><label>Ink <select id="pen-color"><option value="#70468a">Lavender</option><option value="#ba466d">Rose</option><option value="#44776b">Sage</option><option value="#303047">Midnight</option></select></label>
 <button type="button" class="text-button" id="undo-drawing">Undo stroke</button><button type="button" class="text-button" id="clear-drawing">Clear drawing</button></div>
 <canvas class="note-paper" id="shared-drawing" width="720" height="480" aria-label="Drawing area"></canvas></fieldset>
-<button class="button" type="submit" id="upload-note">Upload note</button>
+<div class="personal-actions"><button class="button" type="submit" id="upload-note">Send letter</button><button class="button soft" type="button" id="save-letter-draft">Save draft</button></div>
 </form>
 </section>
 <section class="personal-card" id="inbox" hidden><div class="inbox-head"><h2>Inbox</h2><button class="button soft" id="refresh-inbox" type="button">Refresh inbox</button></div><p id="inbox-empty">Refresh to see your latest notes.</p><div id="inbox-list"></div></section>

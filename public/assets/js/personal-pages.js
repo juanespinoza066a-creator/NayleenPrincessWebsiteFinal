@@ -10,6 +10,7 @@ export async function openPersonalPage(name) {
     document.querySelector('main').querySelector('[data-personal-page]').hidden = false;
     const key = 'palace-local-v1:' + profile + ':' + name;
     return {
+        forget(part = '') { try { localStorage.removeItem(key + part); } catch {} },
         profile,
         read(fallback, part = '') {
             try { return JSON.parse(localStorage.getItem(key + part)) ?? fallback; }

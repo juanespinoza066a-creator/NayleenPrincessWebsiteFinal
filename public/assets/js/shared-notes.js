@@ -1,3 +1,4 @@
+import {openCloudPage} from './cloud-pages.js';
 import {openPersonalPage} from './personal-pages.js';
 
 const $ = id => document.getElementById(id);
@@ -24,22 +25,56 @@ function setupExchange() {
     const status=$('shared-status'),paper=$('shared-drawing'),message=$('shared-message');
     const recipient=$('note-recipient'),list=$('inbox-list'),refresh=$('refresh-inbox');
     const upload=$('upload-note'),empty=$('inbox-empty');
-    const stored=page.read({});
-    const drafts=stored && typeof stored==='object'&&!Array.isArray(stored)?stored:{};
+    const legacy=page.read({}), drafts={}, cloud={};
+    let timer, loading=false, dirty=false;
     let other=page.profile==='juan'?'nayleen':'juan',pointer=null,draft=null;
     const newDraft=()=>({id:crypto.randomUUID(),message:'',drawing:[]});
-    const keep=()=>{
-        if(!page.write(drafts))status.textContent='Draft can’t be saved locally. Keep this page open.';
-    };
+    async function saveDraft() {
+        clearTimeout(timer);
+        if (!dirty || !draft) return;
+        const peer=other;
+        const snapshot=structuredClone(draft);
+        dirty=false;
+        try {
+            await cloud[peer].write(snapshot);
+            if (peer===other && !dirty) status.textContent='Draft saved to your Palace.';
+        } catch(error) {
+            if (peer===other) { dirty=true;status.textContent=error.message+' Keep this page open to retry.'; }
+            throw error;
+        }
+    }
+    function keep() {
+        dirty=true;
+        status.textContent='Saving draft…';
+        clearTimeout(timer);
+        timer=setTimeout(()=>void saveDraft().catch(()=>{}),900);
+    }
+    $('save-letter-draft').onclick=()=>void saveDraft().catch(()=>{});
+    window.addEventListener('beforeunload', event=>{if(dirty && draft){event.preventDefault();event.returnValue='';}});
     const endpoint=()=> 'api/shared-notes'+(page.profile==='juan'?'?with='+other:'');
     const headers={'X-Palace-Profile':page.profile};
-    function selectPeer(peer){
-        other=peer;pointer=null;
-        draft=peer?(drafts[peer]??=newDraft()):null;
-        $('shared-compose').hidden=$('inbox').hidden=!draft;
-        status.textContent='';
-        list.replaceChildren();empty.textContent='Refresh to see your latest notes.';
-        if(draft){message.value=draft.message;paint(paper,draft.drawing);}
+    async function selectPeer(peer) {
+        if (loading) return;
+        loading=true;
+        recipient.disabled=true;
+        try {
+            if (dirty) await saveDraft();
+            $('shared-compose').hidden=$('inbox').hidden=true;
+            other=peer;pointer=null;draft=null;
+            status.textContent='Opening your shared letters…';
+            cloud[peer] ??= await openCloudPage(page.profile,'draft-'+peer);
+            if (!cloud[peer].revision && legacy?.[peer]) {
+                await cloud[peer].write(legacy[peer]);
+                delete legacy[peer];
+                if (Object.keys(legacy).length) page.write(legacy); else page.forget();
+            }
+            draft=drafts[peer]??=cloud[peer].value || newDraft();
+            message.value=draft.message;paint(paper,draft.drawing);
+            $('shared-compose').hidden=$('inbox').hidden=false;
+            status.textContent='';
+            list.replaceChildren();empty.textContent='Refresh to see your latest notes.';
+        } catch(error) { status.textContent=error.message;recipient.value=other; }
+        finally { loading=false;recipient.disabled=false; }
     }
     $('recipient-picker').hidden=page.profile!=='juan';
     if (page.profile === 'juan') recipient.value = other;
@@ -105,7 +140,10 @@ function setupExchange() {
                 body:JSON.stringify(outgoing),signal:AbortSignal.timeout(12000)});
             const result=await response.json();
             if(!response.ok||!result.sent)throw Error(result.error||'Couldn’t upload your note.');
-            delete drafts[peer];keep();selectPeer(peer);status.textContent='Note uploaded ♡';
+            clearTimeout(timer);dirty=false;
+            try { await cloud[peer].write(null); }
+            catch { status.textContent='Letter sent. Couldn’t clear the old cloud draft.'; return; }
+            delete drafts[peer];await selectPeer(peer);status.textContent='Letter sent ♡';
         }catch(error){status.textContent=error.message+' Your draft is still here.';}
         finally{form.inert=false;recipient.disabled=false;upload.disabled=false;}
     };
