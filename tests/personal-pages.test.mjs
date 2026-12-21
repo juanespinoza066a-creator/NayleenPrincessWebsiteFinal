@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import handler from '../api/personal-pages.js';
+import companion from '../api/companion.js';
 Object.assign(process.env,{SUPABASE_URL:'https://fixture.invalid',SUPABASE_SECRET_KEY:'fake',CARNIVAL_LOGIN_CODE:'one',CARNIVAL_TEST_CODE:'two',CARNIVAL_JUAN_CODE:'three'});
 let profile='nayleen';
 const documents=new Map();
 globalThis.fetch=async (url,options)=>{
     const parsed=new URL(url), params=parsed.searchParams;
     if(parsed.pathname.endsWith('/carnival_sessions'))return Response.json([{profile}]);
-    if(parsed.pathname.endsWith('/carnival_saves'))return Response.json([{state:{prizes:['frog'],outfit:'cozy',room:'garden'}}]);
+    if(parsed.pathname.endsWith('/carnival_saves'))return Response.json([{state:{prizes:['frog','bunny'],outfit:'cozy',room:'garden',grantedRooms:['garden'],grantedOutfits:['cozy']},revision:13}]);
     const body=options.body&&JSON.parse(options.body);
     const key=options.method==='POST'?body.profile+'/'+body.part:params.get('profile').slice(3)+'/'+params.get('part').slice(3);
     const row=documents.get(key);
@@ -15,9 +16,9 @@ globalThis.fetch=async (url,options)=>{
     documents.set(key,{revision:body.revision,value:body.value});
     return Response.json([{revision:body.revision}]);
 };
-async function run(part, method='GET', data, expected=profile, origin){
+async function run(part, method='GET', data, expected=profile, origin, fallback=false){
     const result={setHeader(){},end(value){this.value=JSON.parse(value)}};
-    await handler({url:'/?part='+part,method,headers:{cookie:'__Host-nayleen-session='+'a'.repeat(64),'x-palace-profile':expected,host:'palace.test',origin},body:data},result);
+    await (fallback?companion:handler)({url:(fallback?'/?personal=':'/?part=')+part,method,headers:{cookie:'__Host-nayleen-session='+'a'.repeat(64),'x-palace-profile':expected,host:'palace.test',origin},body:data},result);
     return result;
 }
 const cycle={periods:[{start:'2026-12-03',end:'2026-12-07'}],lh:['2026-12-18']};
@@ -35,7 +36,10 @@ assert.equal((await run('draft-juan','PUT',{revision:1,value:null})).statusCode,
 assert.equal((await run('draft-juan')).value.value,null);
 const garden={theme:'garden',decor:['frog',null],frames:[{week:2,index:0},null,null]};
 assert.equal((await run('garden','PUT',{revision:0,value:garden})).statusCode,200);
-assert.deepEqual((await run('garden')).value,{value:garden,revision:1,room:'garden',outfit:'cozy',owned:['frog']});
+assert.deepEqual((await run('garden')).value,{value:garden,revision:1,room:'garden',outfit:'cozy',owned:['frog','bunny'],ownedRooms:['lavender','garden'],progressRevision:13});
+assert.deepEqual((await run('garden','GET',undefined,profile,undefined,true)).value,(await run('garden')).value);
+assert.equal((await run('garden','GET',undefined,'juan',undefined,true)).statusCode,409);
+assert.equal((await run('garden','PUT',{revision:1,value:garden},profile,undefined,true)).statusCode,200);
 profile='testing';
 assert.equal((await run('cycle')).value.revision,0);
 assert.equal((await run('garden')).value.revision,0);

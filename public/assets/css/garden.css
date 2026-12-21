@@ -70,3 +70,6 @@
 .garden-slot-bar button { min-height: 44px; border: 1px solid #d8c2e3; border-radius: .55rem; background: #efe4f6; padding: .2rem; }
 .garden-slot-bar button[aria-pressed="true"] { background: #67447b; color: #fff5ff; }
 .garden-stage-design { background-position: center 55%; background-size: cover; }
+.garden-collection-heading { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; margin-top:.55rem; }
+#decor-count { font-size:.75rem; color:#69467a; }
+#decor-search { margin:.35rem 0; }

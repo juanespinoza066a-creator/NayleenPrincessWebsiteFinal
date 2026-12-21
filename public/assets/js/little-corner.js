@@ -3,41 +3,64 @@ import {openCloudPage} from './cloud-pages.js';
 import {localDay, daysBetween} from './calendar-dates.js';
 import {photoUrl, weeklyPhotos, frameAlbum} from './garden-photos.js';
 import {DEVICE_MODE, deviceSaveKey, readDeviceData} from './device-mode.js';
-import {ROOMS, PRIZES, OUTFITS} from './game-rules.js';
+import {SAVE_KEY, ROOMS, normalizeState, unlockedRooms} from './game-rules.js';
+import {gardenInventory} from './garden-inventory.js';
 import {thumbnail} from './artwork.js';
 
 const $ = id => document.getElementById(id);
 const status = $('corner-status');
 const page = await openPersonalPage('tree');
 if (page) {
-    try { await setupGarden(await openCloudPage(page.profile,'garden')); }
-    catch(error) {
-        await setupGarden({revision:-1,write:async()=>{throw Error('Cloud saving is unavailable. Reopen the garden to try again.');}});
-        status.textContent=error.message;
-        const retry=document.createElement('button');
-        retry.className='button soft';retry.textContent='Try again';retry.onclick=()=>location.reload();
-        status.append(' ',retry);
+    let cloud;
+    try { cloud = await openCloudPage(page.profile,'garden'); }
+    catch(error) { cloud = {preview:true, message:error.message}; }
+    if (!Array.isArray(cloud.ownedRooms)) {
+        try {
+            const response=await fetch('api/code-session',{
+                headers:{'X-Palace-Load':'progress'},cache:'no-store',signal:AbortSignal.timeout(8000)
+            });
+            if (response.ok) {
+                const account=await response.json();
+                if (account.profile===page.profile && account.save?.userId===page.profile+'-code-profile') {
+                    const state=normalizeState(account.save.state);
+                    Object.assign(cloud,{owned:state.prizes,ownedRooms:unlockedRooms(state),
+                        room:state.room,outfit:state.outfit,progressRevision:account.save.revision});
+                }
+            }
+        } catch { /* The last identified device save can still supply the owned items. */ }
     }
+    await setupGarden(cloud);
 }
 
 async function setupGarden(cloud) {
     const stage=$('garden-stage'), tree=$('garden-tree'), frames=$('garden-frames'), picker=$('garden-picker');
     const sceneryChoices=$('scenery-choices'), decorChoices=$('decor-choices'), slots=$('decor-slots');
     const pickerStatus=$('picker-status'), retry=$('retry-photos'), photos=$('memory-photos'), remove=$('remove-photo');
-    const local=DEVICE_MODE ? readDeviceData(deviceSaveKey(page.profile))?.state : null;
-    const outfit=OUTFITS.find(x=>x.id===(local?.outfit || cloud.outfit)) ?? OUTFITS[0];
+    const key = SAVE_KEY + '-code-' + page.profile;
+    const cached = DEVICE_MODE ? readDeviceData(deviceSaveKey(page.profile)) : {
+        ...readDeviceData(key + '-pending'), state:readDeviceData(key)
+    };
+    const snapshot = cached?.userId === page.profile + '-code-profile' ? cached : null;
+    const {outfit, collectibles, rooms, room} = gardenInventory(cloud, snapshot);
     $('garden-espurr').firstElementChild.src=outfit.image;
     $('garden-espurr').setAttribute('aria-label','Say hello to Espurr in '+outfit.name);
-    const inventory=new Set(local?.prizes ?? cloud.owned ?? []);
-    const collectibles=PRIZES.filter(x=>inventory.has(x.id));
-    const old=page.read(null), aliases={lilies:'garden',brew:'cafe'};
+    const inventory=new Set(collectibles.map(item=>item.id));
+    const saved=cloud.value ?? page.read(null), old=page.read(null), aliases={lilies:'garden',brew:'cafe'};
     const validFrame=f=>f && Number.isInteger(f.week) && f.week>=1 && f.week<=52 && Number.isInteger(f.index) && f.index>=0 && f.index<16;
-    let state=cloud.value ?? {
-        theme:ROOMS.some(room=>room.id===(aliases[old?.theme] ?? old?.theme)) ? aliases[old?.theme] ?? old?.theme : (local?.room || cloud.room || 'garden'),
-        decor:Array.from({length:6},(_,i)=>collectibles.some(x=>x.id===old?.decor?.[i])?old.decor[i]:null),
-        frames:Array.from({length:3},(_,i)=>validFrame(old?.frames?.[i])?{week:old.frames[i].week,index:old.frames[i].index}:null)
+    const theme=aliases[saved?.theme] ?? saved?.theme;
+    let state={
+        theme:rooms.some(r=>r.id===theme) ? theme : room,
+        decor:Array.from({length:6},(_,i)=>inventory.has(saved?.decor?.[i])?saved.decor[i]:null),
+        frames:Array.from({length:3},(_,i)=>validFrame(saved?.frames?.[i])?{week:saved.frames[i].week,index:saved.frames[i].index}:null)
     };
-    if (!cloud.revision && old) {
+    function previewMessage() {
+        status.textContent=cloud.message+' You can preview changes until cloud saving reconnects.';
+        const retry=document.createElement('button');
+        retry.className='button soft';retry.textContent='Try again';retry.onclick=()=>location.reload();
+        status.append(' ',retry);
+    }
+    if (cloud.preview) previewMessage();
+    if (!cloud.preview && !cloud.revision && old) {
         try {
             await cloud.write(state);
             page.forget();
@@ -58,6 +81,7 @@ async function setupGarden(cloud) {
         return button;
     }
     async function keep(next) {
+        if (cloud.preview) { state=next;previewMessage();return true; }
         if (pending) return false;
         pending=true;status.textContent='Saving to your Palace…';
         try { await cloud.write(next);state=next;status.textContent='Saved to your Palace.';return true; }
@@ -86,7 +110,7 @@ async function setupGarden(cloud) {
         tab.onclick=()=>showTab(i);
         tab.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();showTab(event.key==='Home'?0:event.key==='End'?1:1-i,true);}};
     });
-    const choices=ROOMS.map(room=>card(room.name,room.image,async()=>{
+    const choices=rooms.map(room=>card(room.name,room.image,async()=>{
         if(await keep({...state,theme:room.id}))drawScene();
     }));
     sceneryChoices.append(...choices);
@@ -94,7 +118,7 @@ async function setupGarden(cloud) {
         const room=ROOMS.find(x=>x.id===state.theme) ?? ROOMS[0];
         stage.dataset.theme=room.id;stage.classList.add('garden-stage-design');
         stage.style.backgroundImage=room.image?'url("'+room.image+'")':'linear-gradient('+room.wall+' 76%,'+room.floor+' 76%)';
-        choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(ROOMS[i].id===room.id)));
+        choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(rooms[i].id===room.id)));
         $('garden-decor').replaceChildren(...state.decor.flatMap((id,i)=>{
             const item=collectibles.find(x=>x.id===id);
             if(!item)return [];
@@ -108,12 +132,16 @@ async function setupGarden(cloud) {
         if(await keep({...state,decor:next})) {drawScene();drawDecor();}
     }
     function drawDecor() {
+        const term=$('decor-search').value.trim().toLocaleLowerCase();
+        const items=collectibles.filter(item=>item.name.toLocaleLowerCase().includes(term));
+        $('decor-count').textContent=term?items.length+' of '+collectibles.length+' owned':collectibles.length+' owned';
+
         slots.replaceChildren(...positions.map((_,i)=>{
             const button=card('Spot '+(i+1),null,()=>{selectedSlot=i;drawDecor();slots.children[i].focus();});
             button.setAttribute('aria-pressed',String(i===selectedSlot));
             return button;
         }));
-        decorChoices.replaceChildren(...collectibles.map(item=>{
+        decorChoices.replaceChildren(...items.map(item=>{
             const button=card(item.name,item.image,()=>void place(item.id));
             button.setAttribute('aria-pressed',String(state.decor[selectedSlot]===item.id));
             return button;
@@ -162,6 +190,7 @@ async function setupGarden(cloud) {
         if(await keep({...state,frames:next})){picker.close();drawFrames();}
         else pickerStatus.textContent=status.textContent;
     }
+    $('decor-search').oninput=drawDecor;
     retry.onclick=()=>void loadPhotos();
     remove.onclick=()=>void setFrame(null);
     $('close-picker').onclick=()=>{if(!pending)picker.close();};

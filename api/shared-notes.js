@@ -1,19 +1,9 @@
 import {body, db, reply, sameOrigin, session} from '../server/common.js';
 
 const profiles = new Set(['juan', 'nayleen', 'testing']);
-const colors = new Set(['#70468a', '#ba466d', '#44776b', '#303047']);
-const drafts = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-export function validDrawing(strokes) {
-    if (!Array.isArray(strokes) || strokes.length > 100) return false;
-    let total = 0;
-    return strokes.every(stroke => {
-        if (!stroke || !colors.has(stroke.color) || !Array.isArray(stroke.points) ||
-            !stroke.points.length || (total += stroke.points.length) > 6000) return false;
-        return stroke.points.every(point => Array.isArray(point) && point.length === 2 &&
-            point.every(n => Number.isInteger(n) && n >= 0 && n <= 1000));
-    });
-}
+import {validDrawing} from '../server/shared-note-drawing.js';
 
+const drafts = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export default async function handler(req, res) {
     if (req.method !== 'GET' && req.method !== 'POST') return reply(res, 405, {error:'Please try another action.'});
     if (req.method === 'POST' && !sameOrigin(req)) return reply(res, 403, {error:'Open the Palace to upload your note.'});
