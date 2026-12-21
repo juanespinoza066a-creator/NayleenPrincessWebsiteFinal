@@ -36,7 +36,7 @@ assert.equal((await run('draft-juan','PUT',{revision:1,value:null})).statusCode,
 assert.equal((await run('draft-juan')).value.value,null);
 const garden={theme:'garden',decor:['frog',null],frames:[{week:2,index:0},null,null]};
 assert.equal((await run('garden','PUT',{revision:0,value:garden})).statusCode,200);
-assert.deepEqual((await run('garden')).value,{value:garden,revision:1,room:'garden',outfit:'cozy',owned:['frog','bunny'],ownedRooms:['lavender','garden'],progressRevision:13});
+assert.deepEqual((await run('garden')).value,{value:{...garden,decor:[],frameStyles:['gold','gold','gold']},revision:1,room:'garden',outfit:'cozy',owned:['frog','bunny'],ownedRooms:['lavender','garden'],progressRevision:13});
 assert.deepEqual((await run('garden','GET',undefined,profile,undefined,true)).value,(await run('garden')).value);
 assert.equal((await run('garden','GET',undefined,'juan',undefined,true)).statusCode,409);
 assert.equal((await run('garden','PUT',{revision:1,value:garden},profile,undefined,true)).statusCode,200);

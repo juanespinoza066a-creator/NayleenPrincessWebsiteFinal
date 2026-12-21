@@ -9,18 +9,19 @@ export async function openCloudPage(profile, part) {
         const data = await response.json().catch(() => null);
         if (response.status === 404 ||
             (response.ok && !Number.isInteger(data?.revision))) {
-            throw Object.assign(Error('This Palace address hasn’t received the cloud-save update.'), {missingRoute:true});
+            throw Object.assign(Error('Connect to your updated Palace site to save.'), {missingRoute:true});
         }
         if (!response.ok) throw Error(data?.error || 'Couldn’t open your cloud save.');
         return data;
     }
     let first;
     try {
-        first = await request();
-    } catch (error) {
-        if (!error.missingRoute) throw error;
-        url = 'api/companion?personal=' + query;
-        first = await request();
+        url='api/companion?personal='+query;
+        first=await request();
+    } catch(error) {
+        if(!error.missingRoute)throw error;
+        url='api/personal-pages?part='+query;
+        first=await request();
     }
     let revision = first.revision;
     let queue = Promise.resolve();

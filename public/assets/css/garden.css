@@ -73,3 +73,9 @@
 .garden-collection-heading { display:flex; align-items:baseline; justify-content:space-between; gap:.4rem; margin-top:.55rem; }
 #decor-count { font-size:.75rem; color:#69467a; }
 #decor-search { margin:.35rem 0; }
+.frame-help { font-size:.8rem; margin:.2rem 0 .6rem; }
+.frame-sample { display:grid;place-items:center;width:60px;aspect-ratio:.9;font-size:1.65rem;margin:.3rem;border:5px ridge #e5bd7b;background:#e8dcef;color:#774c86;border-radius:4px; }
+.garden-frame[data-frame-style=lavender],.frame-sample[data-frame-style=lavender] { border:5px double #a87fc8; border-radius:13px;box-shadow:0 0 0 2px #e8d4fb; }
+.garden-frame[data-frame-style=rose],.frame-sample[data-frame-style=rose] { border:5px ridge #d48da4;border-radius:16px 16px 5px 5px; }
+.garden-frame[data-frame-style=pearl],.frame-sample[data-frame-style=pearl] { border:5px dotted #fff5e6;box-shadow:0 0 0 2px #d7c3e0;border-radius:9px; }
+.garden-frame[data-frame-style=wood],.frame-sample[data-frame-style=wood] { border:6px ridge #9f7150;box-shadow:inset 0 0 0 2px #edd0a6; }

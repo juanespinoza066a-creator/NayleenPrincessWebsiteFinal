@@ -23,7 +23,10 @@ function normalize(part, value) {
         if (!rooms.has(theme) || !Array.isArray(decor) || decor.length > 6 || !Array.isArray(frames) || frames.length !== 3 ||
             !decor.every(x => x === null || prizes.has(x)) ||
             !frames.every(x => x === null || (bounded(x?.week,1,52) && bounded(x?.index,0,15)))) return;
-        return {theme, decor, frames:frames.map(x => x && {week:x.week,index:x.index})};
+        const styles=['gold','lavender','rose','pearl','wood'];
+        if(value.frameStyles!==undefined && (!Array.isArray(value.frameStyles) || value.frameStyles.length!==3 || !value.frameStyles.every(x=>styles.includes(x))))return;
+        return {theme,decor:[],frames:frames.map(x=>x && {week:x.week,index:x.index}),
+            frameStyles:value.frameStyles??['gold','gold','gold']};
     }
     if (part === 'cycle') {
         const {periods, lh} = value;

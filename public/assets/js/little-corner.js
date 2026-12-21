@@ -33,28 +33,30 @@ if (page) {
 }
 
 async function setupGarden(cloud) {
+    const styles=[{id:'gold',name:'Golden keepsake'},{id:'lavender',name:'Lavender ribbon'},{id:'rose',name:'Rose garden'},{id:'pearl',name:'Pearl glow'},{id:'wood',name:'Cozy oak'}];
     const stage=$('garden-stage'), tree=$('garden-tree'), frames=$('garden-frames'), picker=$('garden-picker');
-    const sceneryChoices=$('scenery-choices'), decorChoices=$('decor-choices'), slots=$('decor-slots');
+    const sceneryChoices=$('scenery-choices'), frameChoices=$('frame-styles'), slots=$('frame-slots');
     const pickerStatus=$('picker-status'), retry=$('retry-photos'), photos=$('memory-photos'), remove=$('remove-photo');
     const key = SAVE_KEY + '-code-' + page.profile;
     const cached = DEVICE_MODE ? readDeviceData(deviceSaveKey(page.profile)) : {
         ...readDeviceData(key + '-pending'), state:readDeviceData(key)
     };
     const snapshot = cached?.userId === page.profile + '-code-profile' ? cached : null;
-    const {outfit, collectibles, rooms, room} = gardenInventory(cloud, snapshot);
+    const {outfit, rooms, room} = gardenInventory(cloud, snapshot);
     $('garden-espurr').firstElementChild.src=outfit.image;
     $('garden-espurr').setAttribute('aria-label','Say hello to Espurr in '+outfit.name);
-    const inventory=new Set(collectibles.map(item=>item.id));
+
     const saved=cloud.value ?? page.read(null), old=page.read(null), aliases={lilies:'garden',brew:'cafe'};
     const validFrame=f=>f && Number.isInteger(f.week) && f.week>=1 && f.week<=52 && Number.isInteger(f.index) && f.index>=0 && f.index<16;
     const theme=aliases[saved?.theme] ?? saved?.theme;
     let state={
         theme:rooms.some(r=>r.id===theme) ? theme : room,
-        decor:Array.from({length:6},(_,i)=>inventory.has(saved?.decor?.[i])?saved.decor[i]:null),
+        decor:[],
+        frameStyles:Array.from({length:3},(_,i)=>styles.some(x=>x.id===saved?.frameStyles?.[i])?saved.frameStyles[i]:'gold'),
         frames:Array.from({length:3},(_,i)=>validFrame(saved?.frames?.[i])?{week:saved.frames[i].week,index:saved.frames[i].index}:null)
     };
     function previewMessage() {
-        status.textContent=cloud.message+' You can preview changes until cloud saving reconnects.';
+        status.textContent='Previewing your corner. Connect to save changes.';
         const retry=document.createElement('button');
         retry.className='button soft';retry.textContent='Try again';retry.onclick=()=>location.reload();
         status.append(' ',retry);
@@ -69,7 +71,6 @@ async function setupGarden(cloud) {
         } catch(error) { status.textContent=error.message; }
     }
     let selectedSlot=0, frameSlot=0, pending=false, catalog, photoLoading=false, timer;
-    const positions=[[30,8],[42,6],[54,8],[66,9],[17,14],[77,15]];
     function card(name, image, action) {
         const button=document.createElement('button'), label=document.createElement('span');
         button.type='button';button.className='garden-choice';button.onclick=action;
@@ -119,38 +120,28 @@ async function setupGarden(cloud) {
         stage.dataset.theme=room.id;stage.classList.add('garden-stage-design');
         stage.style.backgroundImage=room.image?'url("'+room.image+'")':'linear-gradient('+room.wall+' 76%,'+room.floor+' 76%)';
         choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(rooms[i].id===room.id)));
-        $('garden-decor').replaceChildren(...state.decor.flatMap((id,i)=>{
-            const item=collectibles.find(x=>x.id===id);
-            if(!item)return [];
-            const img=document.createElement('img');img.alt='';img.src=item.image;
-            img.style.left=positions[i][0]+'%';img.style.bottom=positions[i][1]+'%';
-            return [img];
-        }));
+        $('garden-decor').replaceChildren();
     }
-    async function place(id) {
-        const next=[...state.decor];next[selectedSlot]=id;
-        if(await keep({...state,decor:next})) {drawScene();drawDecor();}
-    }
-    function drawDecor() {
-        const term=$('decor-search').value.trim().toLocaleLowerCase();
-        const items=collectibles.filter(item=>item.name.toLocaleLowerCase().includes(term));
-        $('decor-count').textContent=term?items.length+' of '+collectibles.length+' owned':collectibles.length+' owned';
-
-        slots.replaceChildren(...positions.map((_,i)=>{
-            const button=card('Spot '+(i+1),null,()=>{selectedSlot=i;drawDecor();slots.children[i].focus();});
-            button.setAttribute('aria-pressed',String(i===selectedSlot));
-            return button;
+    function drawDecor(){
+        slots.replaceChildren(...state.frames.map((_,i)=>{
+            const button=card('Frame '+(i+1),null,()=>{selectedSlot=i;drawDecor();});
+            button.setAttribute('aria-pressed',String(i===selectedSlot));return button;
         }));
-        decorChoices.replaceChildren(...items.map(item=>{
-            const button=card(item.name,item.image,()=>void place(item.id));
-            button.setAttribute('aria-pressed',String(state.decor[selectedSlot]===item.id));
-            return button;
-        }),card('Empty spot',null,()=>void place(null)));
+        frameChoices.replaceChildren(...styles.map(style=>{
+            const button=card(style.name,null,async()=>{
+                const next=[...state.frameStyles];next[selectedSlot]=style.id;
+                if(await keep({...state,frameStyles:next})){drawFrames();drawDecor();}
+            });
+            button.dataset.frameStyle=style.id;
+            button.setAttribute('aria-pressed',String(state.frameStyles[selectedSlot]===style.id));
+            const sample=document.createElement('span');sample.className='frame-sample';sample.dataset.frameStyle=style.id;
+            sample.textContent='♡';button.prepend(sample);return button;
+        }));
     }
     function drawFrames(){
         frames.replaceChildren(...state.frames.map((frame,i)=>{
             const button=document.createElement('button');
-            button.type='button';button.className='garden-frame';button.textContent='+';
+            button.type='button';button.className='garden-frame';button.textContent='+';button.dataset.frameStyle=state.frameStyles[i];
             button.setAttribute('aria-label',(frame?'Change photo in frame ':'Add photo to frame ')+(i+1));
             button.onclick=()=>openPicker(i);
             if(frame){const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=photoUrl(frame);img.onerror=()=>img.remove();button.append(img);}
@@ -190,7 +181,6 @@ async function setupGarden(cloud) {
         if(await keep({...state,frames:next})){picker.close();drawFrames();}
         else pickerStatus.textContent=status.textContent;
     }
-    $('decor-search').oninput=drawDecor;
     retry.onclick=()=>void loadPhotos();
     remove.onclick=()=>void setFrame(null);
     $('close-picker').onclick=()=>{if(!pending)picker.close();};

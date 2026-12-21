@@ -9,13 +9,13 @@
   <link rel="stylesheet" href="assets/css/code-login.css">
   <link rel="stylesheet" href="assets/css/little-corner.css">
   <link rel="stylesheet" href="assets/css/garden.css">
-  <script src="settings.js"></script>
+  <script src="settings.js"></script><script type="module" src="assets/js/widget-back.js"></script>
   <script type="module" src="assets/js/little-corner.js"></script>
 </head>
 <body class="personal-page garden-page">
 <main>
   <header class="garden-header">
-    <a class="garden-back" href="carnival.html"><span aria-hidden="true">‹</span> Palace</a>
+    <a class="garden-back" href="carnival.html" data-widget-back="room"><span aria-hidden="true">‹</span> Palace</a>
     <h1>Our Little Corner</h1>
   </header>
   <p id="corner-status" class="corner-save" role="status"></p>
@@ -45,16 +45,13 @@
       <div class="garden-editor">
         <div class="garden-tabs" role="tablist" aria-label="Customize your garden">
           <button role="tab" type="button" id="tab-scenery" aria-controls="panel-scenery" aria-selected="true"><span aria-hidden="true">☾</span> Scenery</button>
-          <button role="tab" type="button" id="tab-decor" aria-controls="panel-decor" aria-selected="false" tabindex="-1"><span aria-hidden="true">✿</span> Decor</button>
+          <button role="tab" type="button" id="tab-frames" aria-controls="panel-frames" aria-selected="false" tabindex="-1"><span aria-hidden="true">▧</span> Frames</button>
         </div>
         <section id="panel-scenery" role="tabpanel" aria-labelledby="tab-scenery"><div id="scenery-choices" class="garden-choices"></div></section>
-        <section id="panel-decor" role="tabpanel" aria-labelledby="tab-decor" hidden>
-          <div class="garden-slot-bar" id="decor-slots" aria-label="Collectible placements"></div>
-          <div class="garden-collection-heading">
-            <label for="decor-search">Owned collectibles</label><span id="decor-count"></span>
-          </div>
-          <input type="search" id="decor-search" placeholder="Find a collectible">
-          <div id="decor-choices" class="garden-choices"></div>
+        <section id="panel-frames" role="tabpanel" aria-labelledby="tab-frames" hidden>
+          <p class="frame-help">Choose a frame style, then tap a picture above to change the photo.</p>
+          <div class="garden-slot-bar" id="frame-slots" aria-label="Select a frame"></div>
+          <div id="frame-styles" class="garden-choices"></div>
         </section>
       </div>
     </section>

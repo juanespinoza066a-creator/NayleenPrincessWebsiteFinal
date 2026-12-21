@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eee1f7">
 <title>Shared notes · Nayleen’s Palace</title>
-<link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css"><script src="settings.js"></script><script type="module" src="assets/js/shared-notes.js"></script></head>
+<link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css"><script src="settings.js"></script><script type="module" src="assets/js/widget-back.js"></script><script type="module" src="assets/js/shared-notes.js"></script></head>
 <body class="personal-page"><main>
-<header class="calendar-header"><a class="button soft" href="carnival.html">Close</a><h1>Shared letters</h1></header>
+<header class="calendar-header"><a class="button soft" href="notes.html" data-widget-back="notes">‹ Notes</a><h1>Shared letters</h1></header>
 <p id="shared-status" role="status"></p>
 <div data-personal-page hidden>
 <section class="personal-card"><h2>Write a letter</h2>
-<label id="recipient-picker" hidden>Inbox <select id="note-recipient"><option value="nayleen">Nayleen</option><option value="testing">Second inbox</option></select></label>
+<label id="recipient-picker" hidden>Inbox <select id="note-recipient"><option value="nayleen">Nayleen</option><option value="testing">Testing</option></select></label>
 
 <form id="shared-compose" hidden>
 <label for="shared-message">Your note</label><textarea id="shared-message" maxlength="3000" rows="4" placeholder="Write something sweet…"></textarea>
@@ -15,7 +15,7 @@
 <div class="personal-actions"><label>Ink <select id="pen-color"><option value="#70468a">Lavender</option><option value="#ba466d">Rose</option><option value="#44776b">Sage</option><option value="#303047">Midnight</option></select></label>
 <button type="button" class="text-button" id="undo-drawing">Undo</button><button type="button" class="text-button" id="clear-drawing">Clear</button></div>
 <canvas class="note-paper" id="shared-drawing" width="720" height="480" aria-label="Drawing area"></canvas></details>
-<div class="personal-actions"><button class="button" type="submit" id="upload-note">Send letter</button><button class="button soft" type="button" id="save-letter-draft">Save draft</button></div>
+<div class="personal-actions"><button class="button" type="submit" id="upload-note">Send letter</button></div>
 </form>
 </section>
 <section class="personal-card" id="inbox" hidden><div class="inbox-head"><h2>Inbox</h2><button class="button soft" id="refresh-inbox" type="button">Refresh inbox</button></div><p id="inbox-empty">Refresh to see your latest notes.</p><div id="inbox-list"></div></section>

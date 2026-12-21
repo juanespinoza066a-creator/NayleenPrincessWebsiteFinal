@@ -1,4 +1,5 @@
 import {openCloudPage} from './cloud-pages.js';
+import {palaceRequest} from './palace-request.js';
 import {openPersonalPage} from './personal-pages.js';
 
 const $ = id => document.getElementById(id);
@@ -56,9 +57,11 @@ function setupExchange() {
         clearTimeout(timer);
         timer=setTimeout(()=>void saveDraft().catch(()=>{}),900);
     }
-    $('save-letter-draft').onclick=()=>void saveDraft().catch(()=>{});
     window.addEventListener('beforeunload', event=>{if(dirty && draft){event.preventDefault();event.returnValue='';}});
-    const endpoint=()=> 'api/shared-notes'+(page.profile==='juan'?'?with='+other:'');
+    const endpoints=()=>[
+        'api/companion?letters=1'+(page.profile==='juan'?'&with='+other:''),
+        'api/shared-notes'+(page.profile==='juan'?'?with='+other:'')
+    ];
     const headers={'X-Palace-Profile':page.profile};
     async function selectPeer(peer) {
         if (loading) return;
@@ -89,7 +92,7 @@ function setupExchange() {
             paper.closest('details').open=draft.drawing.length>0;
                 $('shared-compose').hidden=$('inbox').hidden=false;
             }
-            status.textContent=error.message;
+            status.textContent='You can write here. Your draft will save when the connection returns.';
         }
         finally { loading=false;recipient.disabled=false; }
     }
@@ -138,9 +141,7 @@ function setupExchange() {
         if(!other)return;
         const peer=other;refresh.disabled=true;status.textContent='Checking your inbox…';
         try{
-            const response=await fetch(endpoint(),{headers,cache:'no-store',signal:AbortSignal.timeout(10000)});
-            const result=await response.json();
-            if(!response.ok)throw Error(result.error||'Couldn’t check your inbox.');
+            const result=await palaceRequest(endpoints(),{headers},data=>Array.isArray(data?.notes));
             if(other===peer){render(result.notes);status.textContent='Inbox up to date.';}
         }catch(error){if(other===peer)status.textContent=error.message;}
         finally{refresh.disabled=false;}
@@ -153,10 +154,7 @@ function setupExchange() {
         form.inert=true;recipient.disabled=true;upload.disabled=true;
         try{
             status.textContent='Uploading your note…';
-            const response=await fetch(endpoint(),{method:'POST',headers:{...headers,'Content-Type':'application/json'},
-                body:JSON.stringify(outgoing),signal:AbortSignal.timeout(12000)});
-            const result=await response.json();
-            if(!response.ok||!result.sent)throw Error(result.error||'Couldn’t upload your note.');
+            const result=await palaceRequest(endpoints(),{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(outgoing)},data=>data?.sent===true);
             clearTimeout(timer);dirty=false;
             try { if (cloud[peer]?.value?.id===outgoing.id) await cloud[peer].write(null); }
             catch { status.textContent='Letter sent. Couldn’t clear the old cloud draft.'; return; }

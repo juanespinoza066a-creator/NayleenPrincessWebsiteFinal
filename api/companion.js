@@ -1,9 +1,11 @@
 import {db,reply,sameOrigin,body,session} from '../server/common.js';
+import {handleSharedNotes} from '../server/shared-notes.js';
 import {handlePersonalPage} from '../server/personal-pages.js';
 import {dayKey} from '../server/game-rules.js';
 import {COMPANION_PARTS,validPart,cleanCompanion} from '../server/companion-model.js';
 export default async function handler(req,res){try{
  const url=new URL(req.url||'/','https://palace.invalid');
+ if(url.searchParams.has('letters'))return handleSharedNotes(req,res);
  if(url.searchParams.has('personal'))return handlePersonalPage(req,res,url.searchParams.get('personal'));
  if(!['GET','PUT','POST'].includes(req.method))return reply(res,405,{error:'Method not allowed.'});
  if(req.method!=='GET'&&!sameOrigin(req))return reply(res,403,{error:'Open your Palace to save.'});
