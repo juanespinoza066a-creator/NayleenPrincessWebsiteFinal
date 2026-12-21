@@ -1,7 +1,7 @@
 import {openPersonalPage} from './personal-pages.js';
 
 const $ = id => document.getElementById(id);
-const names = {juan:'Juan',nayleen:'Nayleen',testing:'Testing'};
+const names = {juan:'Juan',nayleen:'Nayleen',testing:'Nayleen'};
 const page = await openPersonalPage('shared-drafts');
 if (page) setupExchange();
 
@@ -26,7 +26,7 @@ function setupExchange() {
     const upload=$('upload-note'),empty=$('inbox-empty');
     const stored=page.read({});
     const drafts=stored && typeof stored==='object'&&!Array.isArray(stored)?stored:{};
-    let other=page.profile==='juan'?'':'juan',pointer=null,draft=null;
+    let other=page.profile==='juan'?'nayleen':'juan',pointer=null,draft=null;
     const newDraft=()=>({id:crypto.randomUUID(),message:'',drawing:[]});
     const keep=()=>{
         if(!page.write(drafts))status.textContent='Draft can’t be saved locally. Keep this page open.';
@@ -37,12 +37,12 @@ function setupExchange() {
         other=peer;pointer=null;
         draft=peer?(drafts[peer]??=newDraft()):null;
         $('shared-compose').hidden=$('inbox').hidden=!draft;
-        $('shared-with').textContent=draft?'Notes between '+names[page.profile]+' and '+names[peer]+'.':'Choose who you want to write to.';
         status.textContent='';
         list.replaceChildren();empty.textContent='Refresh to see your latest notes.';
         if(draft){message.value=draft.message;paint(paper,draft.drawing);}
     }
     $('recipient-picker').hidden=page.profile!=='juan';
+    if (page.profile === 'juan') recipient.value = other;
     recipient.onchange=()=>selectPeer(recipient.value);
     message.oninput=()=>{if(draft){draft.message=message.value;keep();}};
     function point(event){

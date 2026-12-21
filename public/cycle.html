@@ -1,15 +1,67 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eee1f7">
-<title>Cycle calendar · Nayleen’s Palace</title>
-<link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css"><script src="settings.js"></script><script type="module" src="assets/js/cycle.js"></script></head>
-<body class="personal-page"><main>
-<header class="palace-header"><a class="brand" href="little-corner.html">‹ Our little corner</a><nav><a href="carnival.html">Palace</a></nav></header>
-<p id="cycle-status" role="status"></p>
-<div data-personal-page hidden>
-<section class="personal-card"><h1>Cycle calendar</h1><p>Entries stay on this device.</p>
-<p id="cycle-current"></p>
-<form id="cycle-form"><div class="cycle-fields"><label>Period started<input required id="cycle-start" type="date"></label><label>Period ended <small>(optional)</small><input id="cycle-end" type="date"></label></div>
-<div class="personal-actions"><button type="submit" class="button" id="cycle-save">Save entry</button><button type="button" id="cycle-cancel" class="button soft" hidden>Cancel edit</button></div></form>
-</section>
-<section class="personal-card"><h2>Period history</h2><div id="cycle-history"></div></section>
-</div></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eee1f7">
+  <title>Calendar · Nayleen’s Palace</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/code-login.css">
+  <link rel="stylesheet" href="assets/css/little-corner.css">
+  <link rel="stylesheet" href="assets/css/cycle-calendar.css">
+  <script src="settings.js"></script>
+  <script type="module" src="assets/js/cycle.js"></script>
+</head>
+<body class="personal-page calendar-page">
+<main>
+  <header class="calendar-header"><a class="button soft" href="carnival.html">‹ Palace</a><h1>Calendar</h1></header>
+  <p id="cycle-status" class="sr-only" role="status"></p>
+  <div data-personal-page hidden>
+    <nav class="calendar-switch" aria-label="Calendar views">
+      <button type="button" id="dates-view" aria-pressed="true">Special dates</button>
+      <button type="button" id="period-view" aria-pressed="false">Period tracker</button>
+    </nav>
+    <section class="personal-card calendar-card" aria-labelledby="month-heading">
+      <div class="month-bar">
+        <button type="button" id="prev-month" aria-label="Previous month">‹</button>
+        <h2 id="month-heading"></h2>
+        <button type="button" id="next-month" aria-label="Next month">›</button>
+        <button type="button" id="calendar-today">Today</button>
+      </div>
+      <div class="month-grid" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div id="month-days" class="month-grid" aria-label="Choose a date"></div>
+      <div id="calendar-legend" class="calendar-legend" hidden><span><i></i> Logged period</span><span><i></i> Estimated period</span><span><i></i> Possible ovulation</span></div>
+    </section>
+    <section id="special-dates" class="personal-card">
+      <div class="calendar-card-heading"><h2 id="special-heading">Special dates</h2><button class="button soft" id="load-special" type="button">Load dates</button></div>
+      <p id="dates-message">Load your saved dates to see them on the calendar.</p>
+      <ul id="date-entries"></ul>
+    </section>
+    <div id="period-details" hidden>
+      <section class="personal-card">
+        <div class="calendar-stats">
+          <div><span>Next estimated start</span><strong id="next-period">—</strong></div>
+          <div><span>Last period started</span><strong id="last-period">—</strong></div>
+        </div>
+        <p id="estimate-details"></p>
+        <div class="calendar-stats cycle-insights"><div><span>Cycle phase</span><strong id="cycle-phase">—</strong></div><div><span>Possible ovulation window</span><strong id="cycle-ovulation">—</strong></div></div>
+        <div class="cycle-quick"><h2 id="cycle-selection"></h2><button type="button" class="button" id="start-period">Log period start</button><button type="button" class="button soft" id="end-period" hidden>Log period end</button></div>
+        <p id="cycle-current" role="status"></p>
+        <button type="button" class="text-button" id="log-lh">Log a positive LH test</button>
+        <details id="cycle-editor">
+          <summary>Enter or edit dates</summary>
+          <form id="cycle-form">
+            <div class="cycle-fields">
+              <label>Period started<input required id="cycle-start" type="date"></label>
+              <label>Period ended <small>(optional)</small><input id="cycle-end" type="date"></label>
+            </div>
+            <div class="personal-actions"><button type="submit" class="button" id="cycle-save">Save dates</button><button type="button" id="cycle-cancel" class="button soft" hidden>Cancel edit</button></div>
+          </form>
+        </details>
+      </section>
+      <section class="personal-card"><h2>Period history</h2><div id="cycle-history"></div><p class="cycle-private">Your period entries stay on this device. Calendar dates can’t confirm ovulation or tell you when it’s safe to have sex without contraception.</p></section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

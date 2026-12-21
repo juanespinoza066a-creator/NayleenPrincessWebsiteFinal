@@ -1,25 +1,71 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eee1f7">
-<title>Our little corner · Nayleen’s Palace</title>
-<link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css">
-<script src="settings.js"></script><script type="module" src="assets/js/little-corner.js"></script></head>
-<body class="personal-page"><main>
-<header class="palace-header"><a class="brand" href="carnival.html"><img src="assets/images/espurr-princess.webp" alt="">Nayleen’s Palace</a><nav aria-label="Our little corner"><a href="journal.html">Weekly notes</a><a href="shared-notes.html">Shared notes</a><a href="cycle.html">Cycle calendar</a></nav></header>
-<p id="corner-status" role="status"></p>
-<div data-personal-page hidden>
-<section class="garden-hero">
-<div class="garden-intro"><p class="eyebrow">Our journey together</p><h1>Our little tree</h1><p id="tree-age">Plant a seed on the date your story began.</p>
-<form id="tree-start"><label for="anniversary-date">The day we got together</label><div class="personal-actions"><input required type="date" id="anniversary-date"><button class="button" type="submit">Save date</button></div></form>
-</div>
-<div class="garden-scene" aria-label="Our tree and framed memories">
-<div class="moon-glow"></div><div class="garden-hill back"></div><div class="garden-hill front"></div>
-<div class="garden-tree" id="garden-tree" data-stage="seed"><span class="seed"></span><span class="trunk"></span><span class="crown c1"></span><span class="crown c2"></span><span class="crown c3"></span><span class="crown c4"></span><span class="crown c5"></span>
-<span id="tree-bows" class="tree-ornament bows" aria-label="Lavender bows" hidden>୨୧</span><span id="tree-stars" class="tree-ornament stars" aria-label="Starlight" hidden>✦</span><span id="tree-hearts" class="tree-ornament hearts" aria-label="Little hearts" hidden>♡</span></div>
-<div id="garden-frames" class="garden-frames"></div>
-</div>
-</section>
-<div class="garden-controls">
-<section class="personal-card"><h2>Decorate</h2><div class="personal-actions"><button class="button soft" data-decoration="bows" aria-pressed="false">Lavender bows</button><button class="button soft" data-decoration="stars" aria-pressed="false">Starlight</button><button class="button soft" data-decoration="hearts" aria-pressed="false">Little hearts</button></div>
-<form id="garden-memory"><label for="garden-caption">A memory to keep beneath the tree</label><div class="personal-actions"><input id="garden-caption" maxlength="160" placeholder="A favorite moment…"><button class="button soft" type="submit">Save memory</button></div></form><p id="garden-memory-text"></p></section>
-<section class="personal-card"><h2>Memory frames</h2><p>Pick up to three photos from your weekly notes.</p><button type="button" class="button soft" id="load-memory-photos">Choose photos</button><div id="memory-photos" class="memory-photos"></div></section>
-</div></div></main></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#342443">
+  <title>Our Little Corner · Nayleen’s Palace</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/code-login.css">
+  <link rel="stylesheet" href="assets/css/little-corner.css">
+  <link rel="stylesheet" href="assets/css/garden.css">
+  <script src="settings.js"></script>
+  <script type="module" src="assets/js/little-corner.js"></script>
+</head>
+<body class="personal-page garden-page">
+<main>
+  <header class="garden-header">
+    <a class="garden-back" href="carnival.html"><span aria-hidden="true">‹</span> Palace</a>
+    <h1>Our Little Corner</h1>
+  </header>
+  <div id="corner-status" class="sr-only" role="status"></div>
+  <div data-personal-page hidden>
+    <section class="garden-play" aria-label="Your garden">
+      <div class="garden-stage" id="garden-stage" data-theme="lilies">
+        <div class="garden-vignette" aria-hidden="true"></div>
+        <div class="garden-counter">
+          <strong id="tree-age"></strong>
+          <span>Together since August 2, 2026</span>
+        </div>
+        <div class="garden-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="garden-grow" id="garden-tree" data-stage="seed">
+          <span class="garden-seed" aria-hidden="true"></span>
+          <span class="garden-shoot" aria-hidden="true"></span>
+          <img class="garden-tree-art" src="assets/images/garden/blossom-tree.webp" alt="Our blossoming tree">
+          <div class="garden-ornaments" id="garden-ornaments" aria-hidden="true"></div>
+        </div>
+        <div id="garden-decor" class="garden-floor-decor" aria-hidden="true"></div>
+        <div class="garden-gallery" id="garden-frames" aria-label="Memory frames"></div>
+        <button id="garden-espurr" class="garden-espurr" type="button" aria-label="Say hello to Espurr">
+          <img src="assets/images/espurr-princess.webp" alt="">
+        </button>
+        <p id="garden-speech" class="garden-speech" hidden></p>
+        <button id="water-tree" class="garden-water" type="button"><span aria-hidden="true">✧</span> Water</button>
+      </div>
+      <div class="garden-editor">
+        <div class="garden-tabs" role="tablist" aria-label="Customize your garden">
+          <button role="tab" type="button" id="tab-scenery" aria-controls="panel-scenery" aria-selected="true"><span aria-hidden="true">☾</span> Scenery</button>
+          <button role="tab" type="button" id="tab-decor" aria-controls="panel-decor" aria-selected="false" tabindex="-1"><span aria-hidden="true">✿</span> Decor</button>
+          <button role="tab" type="button" id="tab-photos" aria-controls="panel-photos" aria-selected="false" tabindex="-1"><span aria-hidden="true">▧</span> Memories</button>
+        </div>
+        <section id="panel-scenery" role="tabpanel" aria-labelledby="tab-scenery"><div id="scenery-choices" class="garden-choices"></div></section>
+        <section id="panel-decor" role="tabpanel" aria-labelledby="tab-decor" hidden><div id="decor-choices" class="garden-choices"></div></section>
+        <section id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" hidden>
+          <div class="garden-choices" id="frame-choices"></div>
+          <form id="garden-memory">
+            <label for="garden-caption">A memory beneath the tree</label>
+            <div class="personal-actions"><input id="garden-caption" maxlength="160" placeholder="A favorite moment…"><button class="button soft" type="submit">Save</button></div>
+          </form>
+        </section>
+      </div>
+    </section>
+  </div>
+  <dialog id="garden-picker" class="garden-dialog" aria-labelledby="picker-title">
+    <div class="garden-dialog-head"><div><h2 id="picker-title">Frame a memory</h2><p>Pick a photo from your weekly notes.</p></div><button id="close-picker" type="button" class="garden-icon" aria-label="Close photo picker">×</button></div>
+    <p id="picker-status" role="status"></p>
+    <div class="garden-picker-grid" id="memory-photos"></div>
+    <div class="garden-picker-actions"><button id="retry-photos" type="button" class="button soft" hidden>Try again</button><button id="remove-photo" type="button" class="button soft" hidden>Empty this frame</button></div>
+  </dialog>
+</main>
+</body>
+</html>
