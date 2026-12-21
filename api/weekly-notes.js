@@ -10,6 +10,13 @@ function imageType(file) {
     return IMAGE_TYPES[file.split('.').at(-1).toLowerCase()];
 }
 
+function photos(note) {
+    const source = Array.isArray(note.images) ? note.images :
+        Array.isArray(note.image) ? note.image : [{file: note.image, alt: note.imageAlt}];
+    return source.map(item => typeof item === 'string' ? {file: item} : item)
+        .filter(item => imageType(item?.file)).slice(0, 16);
+}
+
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'Cookie');
@@ -20,13 +27,16 @@ export default async function handler(req, res) {
         const currentWeek = weekNumber();
         const notes = data.notes.filter(note => note.published === true &&
             Number.isInteger(note.week) && note.week >= 1 && note.week <= currentWeek);
-        const week = new URL(req.url || '/', 'https://palace.invalid').searchParams.get('image');
+        const query = new URL(req.url || '/', 'https://palace.invalid').searchParams;
+        const week = query.get('image');
         if (week !== null) {
             const note = /^[1-9][0-9]?$/.test(week) && notes.find(item => item.week === Number(week));
-            const type = imageType(note?.image);
+            const requested = query.get('photo') ?? '0';
+            const item = note && /^(?:0|[1-9][0-9]?)$/.test(requested) && photos(note)[Number(requested)];
+            const type = imageType(item?.file);
             if (!type) return reply(res, 404, {error: 'Photo unavailable.'});
             let photo;
-            try { photo = await readFile(new URL('../server/weekly-images/' + note.image, import.meta.url)); }
+            try { photo = await readFile(new URL('../server/weekly-images/' + item.file, import.meta.url)); }
             catch (error) {
                 if (error.code === 'ENOENT') return reply(res, 404, {error: 'Photo unavailable.'});
                 throw error;
@@ -37,8 +47,10 @@ export default async function handler(req, res) {
             return res.end(photo);
         }
         return reply(res, 200, { startDate: data.startDate, notes: notes.map(note => {
-            const {image, ...message} = note;
-            return { ...message, hasImage: Boolean(imageType(image)) };
+            const {image, images, ...message} = note;
+            const list = photos(note);
+            return { ...message, hasImage: list.length > 0, photoCount: list.length,
+                photoAlts: list.map(item => typeof item.alt === 'string' ? item.alt.slice(0, 180) : '') };
         }) });
     } catch { return reply(res, 503, {error: 'The notes could not load.'}); }
 }

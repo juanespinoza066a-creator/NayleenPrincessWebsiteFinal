@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eee1f7">
+<title>Cycle calendar · Nayleen’s Palace</title>
+<link rel="stylesheet" href="assets/css/main.css"><link rel="stylesheet" href="assets/css/code-login.css"><link rel="stylesheet" href="assets/css/little-corner.css"><script src="settings.js"></script><script type="module" src="assets/js/cycle.js"></script></head>
+<body class="personal-page"><main>
+<header class="palace-header"><a class="brand" href="little-corner.html">‹ Our little corner</a><nav><a href="carnival.html">Palace</a></nav></header>
+<p id="cycle-status" role="status"></p>
+<div data-personal-page hidden>
+<section class="personal-card"><h1>Cycle calendar</h1><p>Entries stay on this device.</p>
+<p id="cycle-current"></p>
+<form id="cycle-form"><div class="cycle-fields"><label>Period started<input required id="cycle-start" type="date"></label><label>Period ended <small>(optional)</small><input id="cycle-end" type="date"></label></div>
+<div class="personal-actions"><button type="submit" class="button" id="cycle-save">Save entry</button><button type="button" id="cycle-cancel" class="button soft" hidden>Cancel edit</button></div></form>
+</section>
+<section class="personal-card"><h2>Period history</h2><div id="cycle-history"></div></section>
+</div></main></body></html>

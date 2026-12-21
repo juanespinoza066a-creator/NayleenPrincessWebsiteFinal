@@ -1,4 +1,3 @@
-import {ensureCodeLogin} from './code-login.js';
 // Text is intentionally separate from layout and game rules.
 import { PRIZES, OUTFITS, UPGRADES } from './game-rules.js';
 import {ensureCodeLogin} from './code-login.js';

@@ -1,0 +1,57 @@
+.personal-page { background: radial-gradient(ellipse at 18% 4%, #f8ebf5 0, transparent 42%), #f5edf6; }
+.personal-page main { max-width: 1060px; margin-inline: auto; }
+.personal-page [hidden] { display: none !important; }
+.personal-page h1 { font-size: clamp(2rem, 6vw, 4.25rem); line-height: 1.02; margin: .25em 0 .35em; }
+.personal-page h2 { font-size: clamp(1.4rem, 4vw, 2.1rem); margin: 0 0 .45em; }
+.personal-page p { line-height: 1.5; }
+.personal-page label { display: block; font-weight: 650; }
+.personal-page :is(input, textarea, select) { background: #fffafd; color: #37253c; border: 1px solid #c6a8cb; border-radius: .65rem; font: inherit; padding: .65rem .8rem; max-width: 100%; }
+.personal-page textarea { display: block; width: 100%; margin: .45rem 0 1rem; resize: vertical; }
+.personal-page fieldset { min-width: 0; border: 1px solid #dac8dd; border-radius: .8rem; padding: .8rem; margin: 0 0 1rem; }
+.personal-page .eyebrow { color: #7c477d; }
+.personal-page p[role=status] { min-height: 1.5em; }
+.personal-actions { display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; margin: .55rem 0; }
+.personal-actions .button { padding: .55rem 1rem; }
+.personal-page button[aria-pressed=true] { outline: 2px solid #8a5187; outline-offset: 2px; }
+.personal-card { background: #fff8fb; border: 1px solid #ddc7de; border-radius: 1.15rem; padding: clamp(.9rem, 3vw, 2rem); margin: 0 0 1rem; min-width: 0; }
+.garden-hero { border: 1px solid #d4b7da; border-radius: 1.4rem; overflow: hidden; display: grid; grid-template-columns: minmax(15rem, .86fr) 1.14fr; min-height: 395px; background: #fff7fb; margin-bottom: 1rem; }
+.garden-intro { align-self: center; padding: clamp(1rem, 4vw, 2.75rem); }
+.garden-scene { position: relative; min-height: 350px; overflow: hidden; isolation: isolate; background: linear-gradient(#69578d, #d4adc9 70%, #f6cbd3); }
+.moon-glow { position: absolute; top: 12%; right: 13%; width: 19%; aspect-ratio: 1; border-radius: 50%; background: #fff2d4; box-shadow: 0 0 28px 7px #fff3dc78; }
+.garden-hill { position: absolute; border-radius: 50% 50% 0 0; bottom: -18%; width: 135%; height: 53%; }
+.garden-hill.back { background: #9cac90; left: -30%; transform: rotate(-12deg); }
+.garden-hill.front { background: #b5bea1; right: -32%; transform: rotate(10deg); }
+.garden-tree { --growth: .27; position: absolute; left: 48%; bottom: 21%; width: 172px; height: 210px; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--growth)); }
+.garden-tree .seed { position: absolute; z-index: 3; bottom: 0; left: 36%; width: 32%; height: 16%; border-radius: 64% 40% 55% 58%; background: #9d655e; border: 2px solid #744d5d; transform: rotate(-15deg); }
+.garden-tree .trunk { position: absolute; bottom: 0; left: 44%; width: 14%; height: 68%; border-radius: 18% 36% 23% 12%; background: linear-gradient(90deg,#754b68,#bd8290); }
+.garden-tree .crown { position: absolute; border-radius: 51% 62% 48% 55%; background: linear-gradient(145deg,#fbceea,#ca89c2 82%); box-shadow: inset 0 -6px 12px #8453883d; }
+.garden-tree .c1 { top: 6%; left: 25%; width: 54%; height: 42%; }
+.garden-tree .c2 { top: 23%; left: 0; width: 59%; height: 36%; }
+.garden-tree .c3 { top: 25%; right: -4%; width: 57%; height: 39%; }
+.garden-tree .c4 { top: 38%; left: 31%; width: 52%; height: 36%; }
+.garden-tree .c5 { top: 15%; left: 28%; width: 47%; height: 48%; }
+.garden-tree[data-stage=seed] :is(.trunk,.crown,.tree-ornament) { visibility: hidden; }
+.garden-tree:not([data-stage=seed]) .seed { visibility: hidden; }
+.garden-tree[data-stage=sprout] :is(.c1,.c3,.c4) { opacity: .18; }
+.garden-tree[data-stage=sapling] .c4 { opacity: .7; }
+.tree-ornament { position: absolute; color: #fff8e2; font: bold 30px Georgia,serif; text-shadow: 0 0 3px #7d466d; }
+.tree-ornament.bows { left: 14%; top: 38%; color: #f7e8ff; transform: rotate(-12deg); }
+.tree-ornament.stars { left: 58%; top: 17%; }
+.tree-ornament.hearts { right: 5%; top: 42%; color: #ffebf1; }
+.garden-frames { position: absolute; inset: auto .6rem .8rem auto; display: flex; gap: .35rem; z-index: 4; }
+.garden-frames figure { position: relative; width: clamp(48px,8vw,85px); aspect-ratio: 1; margin: 0; padding: 4px; border: 1px solid #73526d; background: #fff0dd; border-radius: 8px; box-shadow: 0 3px 10px #5b3e7470; }
+.garden-frames img, .memory-photos img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 4px; }
+.garden-frames button { position: absolute; background: #fff6f9; color: #70468a; border: 0; font-size: 1rem; width: 24px; height: 24px; border-radius: 50%; top: -7px; right: -4px; cursor: pointer; }
+.garden-controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; }
+#garden-caption { flex: 1 1 12rem; }
+.memory-photos { display: grid; grid-template-columns: repeat(auto-fill,minmax(58px,1fr)); gap: .4rem; max-height: 240px; overflow-y: auto; margin-top: .8rem; }
+.memory-photos button { aspect-ratio: 1; padding: 3px; border: 1px solid #d1abcd; border-radius: 8px; background: #fffafd; cursor: pointer; }
+.cycle-fields { display: flex; flex-wrap: wrap; gap: .8rem; }
+.cycle-fields input { display: block; margin-top: .25rem; }
+.cycle-entry { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; border-top: 1px solid #eadbec; }
+.cycle-entry p { flex: 1 1 12rem; }
+.inbox-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.inbox-note { border-top: 1px solid #e4cfe7; padding: .8rem 0; }
+.inbox-note p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-paper { display: block; width: min(100%, 640px); height: auto; aspect-ratio: 3 / 2; border-radius: 8px; border: 1px solid #dbc7e2; background: #fffdfc; touch-action: none; }
+@media (max-width: 690px) { .garden-hero,.garden-controls { grid-template-columns: 1fr; } .garden-scene { min-height: 295px; } }

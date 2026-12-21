@@ -14,6 +14,7 @@ export function unlockedRooms(s,counts=journeyCounts(s)){return ROOMS.filter(r=>
 export const SQUISHIES = [
  {id:'peanut',name:'Peanut Crunchy',goal:0,image:'assets/images/crunchy-peanut.svg',color:'#bd8c52',sound:'crunch'},
  {id:'butter',name:'Butter Baby',goal:250000,image:'assets/images/squishies/butter.webp',color:'#e9c963',sound:'butter'},
+ {id:'keyboard',name:'Clicky Keys',goal:1000000,image:'assets/images/squishies/keyboard.webp',color:'#aa80ca',sound:'keyboard'},
  {id:'cube',name:'Dream Cube',goal:1500000,image:'assets/images/squishies/cube.webp',color:'#a68ad2',sound:'gel'},
  {id:'cat',name:'Mochi Kitty',goal:6000000,image:'assets/images/squishies/cat.webp',color:'#bf8ac9',sound:'meep'},
  {id:'bao',name:'Bao Bun',goal:15000000,image:'assets/images/squishies/bao.webp',color:'#d6ac89',sound:'puff'},
@@ -115,7 +116,9 @@ const prizeID = id => typeof id === 'string' ? (PRIZES.some(p => p.id === id) ? 
 const number = (v, max = 1e9) => Number.isFinite(v) && v >= 0 ? Math.min(max, v) : 0;
 const integer = (v, max = 1e9) => Math.floor(number(v, max));
 const weeks = v => [...new Set(Array.isArray(v) ? v.filter(n => Number.isInteger(n) && n >= 1 && n <= 52) : [])];
-export const MAX_CRUNCHES = 1e12;
+const validHuntWeek = n => Number.isSafeInteger(n) && n >= 1;
+const huntWeeks = v => [...new Set(Array.isArray(v) ? v.filter(validHuntWeek) : [])].sort((a,b)=>a-b).slice(-52);
+export const MAX_CRUNCHES = Number.MAX_VALUE;
 export function freshState(now = Date.now()) {
     return { version: 3, advent:cleanAdvent(), companion:cleanCompanion(), roomDesigns: [], tradedRooms: [], tradedOutfits: [], sacrificeUntil:{}, cabinetWeeks:{}, rouletteWeeks: {}, rouletteResult: null, dropRuns: {}, grantedRooms: [], grantedOutfits: [], journey: freshJourney(), room: 'lavender', chips: 100, prizes: [], shelf: [null, null, null, null], outfit: 'royal', tradeWeeks: [], collectionHistory: [], weeklyClaims: [], mazeWeeks: [], weeklyBox: null, manorRun: null, manorPeanut: {found: false, count: 0}, stats: { rounds: 0, cardRounds: 0, cardWins: 0, boxes: 0, manorWins: 0, bestBank: 100, bestDrop:0, wishes:0,roulette:0,hunts:0,dropPlays:0,blackjackHands:0 }, clicker: { balance: 0, lifetime: 0, manual: 0, skin: 'peanut', ownedSkins: ['peanut'], upgrades: { fingers: 0, helpers: 0, press: 0, factory: 0, roaster: 0, caramel: 0, delivery: 0, musicbox: 0 }, lastTick: now } };
 }
@@ -147,14 +150,14 @@ export function normalizeState(raw, now = Date.now()) {
     s.clicker.lastTick = Math.min(now, number(raw.clicker?.lastTick, now) || now);
     s.tradeWeeks=weeks(raw.tradeWeeks);s.collectionHistory=[...new Set([...(raw.collectionHistory||[]),...s.prizes])].filter(knownPrize);
     s.weeklyClaims = weeks(raw.weeklyClaims);
-    s.mazeWeeks = weeks(raw.mazeWeeks);
+    s.mazeWeeks = huntWeeks(raw.mazeWeeks);
     if (raw.weeklyBox && weeks([raw.weeklyBox.week]).length && (prizeID(raw.weeklyBox.id) || retiredPrize(raw.weeklyBox.id)))
         s.weeklyBox = { week: raw.weeklyBox.week, id: prizeID(raw.weeklyBox.id) || 'espurr', revealed: raw.weeklyBox.revealed === true };
-    if (raw.manorRun && weeks([raw.manorRun.week]).length && ['active', 'won', 'lost'].includes(raw.manorRun.status)) {
+    if (raw.manorRun && validHuntWeek(raw.manorRun.week) && ['active', 'won', 'lost'].includes(raw.manorRun.status)) {
         s.manorRun = { peanutSeed:integer(raw.manorRun.peanutSeed,1e6), hunt: normalizeHunt(raw.manorRun.hunt), outfit: OUTFITS.some(o=>o.id===raw.manorRun.outfit)?raw.manorRun.outfit:raw.outfit||'royal', week: raw.manorRun.week, status: raw.manorRun.status, loot: (Array.isArray(raw.manorRun.loot) ? raw.manorRun.loot : []).filter((x, i, all) => all.some(y => y?.claimed) ? x === all.find(y => y?.claimed) : i === 0).slice(0, 1).map(x => ({ id: prizeID(x.id) || 'espurr', claimed: x.claimed === true })), checkpoint: normalizeCheckpoint(raw.manorRun.checkpoint) };
     }
     if (s.weeklyBox && !s.weeklyClaims.includes(s.weeklyBox.week)) s.weeklyClaims.push(s.weeklyBox.week);
-    if (s.manorRun && !s.mazeWeeks.includes(s.manorRun.week)) s.mazeWeeks.push(s.manorRun.week);
+    if (s.manorRun && !s.mazeWeeks.includes(s.manorRun.week)) s.mazeWeeks=huntWeeks([...s.mazeWeeks,s.manorRun.week]);
     s.roomDesigns=cleanDesigns(raw.roomDesigns);
     s.cabinetWeeks = cleanWeekMap(raw.cabinetWeeks, n=>integer(n,2));
     s.stats.wishes=Math.max(s.stats.wishes,s.tradeWeeks.length);
@@ -202,7 +205,7 @@ export function validState(raw) {
     if (raw.stats?.cardRounds !== undefined && (!Number.isSafeInteger(raw.stats.cardRounds) || raw.stats.cardRounds < 0 || raw.stats.cardRounds > 1e9)) return false;
     if (raw.room !== undefined && !ROOMS.some(r => r.id === raw.room) && !['bestbuy','moon'].includes(raw.room)) return false;
     if (raw.clicker?.skin !== undefined && raw.clicker.skin!=='bunny' && !SQUISHIES.some(x=>x.id===raw.clicker.skin)) return false;
-    if(raw.clicker?.ownedSkins!==undefined&&(!Array.isArray(raw.clicker.ownedSkins)||raw.clicker.ownedSkins.length>7||raw.clicker.ownedSkins.some(x=>!SQUISHIES.some(y=>y.id===x))))return false;
+    if(raw.clicker?.ownedSkins!==undefined&&(!Array.isArray(raw.clicker.ownedSkins)||raw.clicker.ownedSkins.length>SQUISHIES.length||raw.clicker.ownedSkins.some(x=>!SQUISHIES.some(y=>y.id===x))))return false;
     if(raw.tradeWeeks!==undefined&&(!Array.isArray(raw.tradeWeeks)||raw.tradeWeeks.some(x=>!Number.isInteger(x)||x<1||x>52)))return false;
     if(raw.collectionHistory!==undefined&&(!Array.isArray(raw.collectionHistory)||raw.collectionHistory.length>PRIZES.length+1||raw.collectionHistory.some(x=>!knownPrize(x))))return false;
     const statKeys = raw.version === 3 ? ['rounds', 'cardWins', 'boxes', 'manorWins', 'bestBank'] : ['rounds', 'cardWins', 'boxes', 'manorWins'];
@@ -218,11 +221,11 @@ export function validState(raw) {
     if (!Array.isArray(raw.weeklyClaims) || raw.weeklyClaims.length > 52 || raw.weeklyClaims.some(n => !Number.isInteger(n) || n < 1 || n > 52))
         return false;
     if (raw.version === 3) {
-        if (!OUTFITS.some(o => o.id === raw.outfit) || !Array.isArray(raw.mazeWeeks) || raw.mazeWeeks.length > 52 || raw.mazeWeeks.some(n => !Number.isInteger(n) || n < 1 || n > 52))
+        if (!OUTFITS.some(o => o.id === raw.outfit) || !Array.isArray(raw.mazeWeeks) || raw.mazeWeeks.length > 52 || raw.mazeWeeks.some(n => !validHuntWeek(n)))
             return false;
         if (raw.weeklyBox && (!weeks([raw.weeklyBox.week]).length || !knownPrize(raw.weeklyBox.id) || typeof raw.weeklyBox.revealed !== 'boolean'))
             return false;
-        if (raw.manorRun && (!weeks([raw.manorRun.week]).length || !['active', 'won', 'lost'].includes(raw.manorRun.status) || !Array.isArray(raw.manorRun.loot) || raw.manorRun.loot.length > 5 || raw.manorRun.loot.some(x => !x || !knownPrize(x.id) || typeof x.claimed !== 'boolean') || (JSON.stringify(raw.manorRun.checkpoint) || '').length > 4000))
+        if (raw.manorRun && (!validHuntWeek(raw.manorRun.week) || !['active', 'won', 'lost'].includes(raw.manorRun.status) || !Array.isArray(raw.manorRun.loot) || raw.manorRun.loot.length > 5 || raw.manorRun.loot.some(x => !x || !knownPrize(x.id) || typeof x.claimed !== 'boolean') || (JSON.stringify(raw.manorRun.checkpoint) || '').length > 4000))
             return false;
     }
     return true;
@@ -230,13 +233,24 @@ export function validState(raw) {
 export function passiveRate(s) { const u=s.clicker.upgrades; return (u.helpers + u.press*7 + u.factory*40 + (u.roaster||0)*15 + (u.delivery||0)*60)*(1+(u.musicbox||0)*.1); }
 export function tapPower(s) { return 1 + s.clicker.upgrades.fingers + (s.clicker.upgrades.caramel||0)*8; }
 export function upgradeCost(s, id) { const u = UPGRADES.find(u => u.id === id); return Math.ceil(u.base * Math.pow(1.5, s.clicker.upgrades[id])); }
-export function addCrunches(s, amount) { const n = Math.max(0, Math.min(amount, MAX_CRUNCHES - s.clicker.lifetime, MAX_CRUNCHES - s.clicker.balance)); s.clicker.balance += n; s.clicker.lifetime += n; return n; }
+export function addCrunches(s, amount) {
+    if (!(amount > 0)) return 0;
+    const before = s.clicker.lifetime;
+    const earn = Math.min(amount, MAX_CRUNCHES - before, MAX_CRUNCHES - s.clicker.balance);
+    s.clicker.balance = Math.min(MAX_CRUNCHES, s.clicker.balance + earn);
+    s.clicker.lifetime = Math.min(MAX_CRUNCHES, before + earn);
+    return s.clicker.lifetime - before;
+}
 export function tick(s, now = Date.now()) { const sec = Math.min(14400, Math.max(0, (now - s.clicker.lastTick) / 1000)); s.clicker.lastTick = now; return addCrunches(s, sec * passiveRate(s)); }
 export function buyUpgrade(s, id) { const cost = upgradeCost(s, id); if (s.clicker.balance < cost || s.clicker.upgrades[id] >= 50)
     return false; s.clicker.balance -= cost; s.clicker.upgrades[id]++; return true; }
 const centralFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'});
 export function centralDate(now=Date.now()){const parts=centralFormatter.formatToParts(new Date(now)),p=t=>Number(parts.find(x=>x.type===t).value);return Date.UTC(p('year'),p('month')-1,p('day'));}
-export function weekNumber(now=Date.now()){return Math.max(1,Math.min(52,2+Math.floor((centralDate(now)-Date.UTC(2026,10,23))/604800000)));}
+export function huntWeekNumber(now=Date.now()){return Math.max(1,2+Math.floor((centralDate(now)-Date.UTC(2026,10,23))/604800000));}
+export function weekNumber(now=Date.now()){return Math.min(52,huntWeekNumber(now));}
+export function activeHunt(s,week=huntWeekNumber()){
+ return s.manorRun?.status==='active'&&s.manorRun.week===week ? s.manorRun : null;
+}
 export function buySquishy(s,id){const toy=SQUISHIES.find(x=>x.id===id);if(!toy||unlockedSquishies(s).includes(id)||s.clicker.balance<toy.goal)return false;s.clicker.balance-=toy.goal;s.clicker.ownedSkins??=['peanut'];s.clicker.ownedSkins.push(id);s.clicker.skin=id;return true;}
 const SACRIFICE_MS = 14 * 86400000;
 const tradeKey=(kind,id)=>kind+':'+id;
@@ -308,13 +322,13 @@ export function huntOutfit(s,id){
  return owned.includes(id)?id:owned.includes(s.outfit)?s.outfit:'royal';
 }
 export function beginMaze(s,week,random=Math.random){
- if(s.manorRun?.status==='active'){
+ if(activeHunt(s,week)){
   s.manorRun.outfit=huntOutfit(s,s.manorRun.outfit);
   return s.manorRun;
  }
  if(s.mazeWeeks.includes(week))return null;
  const peanutSeed=Math.floor(random()*1e6),item=randomItem(availablePrizes(s),random);
- s.mazeWeeks.push(week);
+ s.mazeWeeks=huntWeeks([...s.mazeWeeks,week]);
  s.stats.hunts=(s.stats.hunts||0)+1;
  s.manorRun={peanutSeed,hunt:weeklyHunt(week),outfit:huntOutfit(s,s.outfit),week,status:'active',loot:item?[{id:item.id,claimed:false}]:[],checkpoint:null};
  recordJourney(s,'maze-start');

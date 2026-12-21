@@ -9,13 +9,16 @@ function openNote(note) { $('note-emoji').textContent = note.emoji; $('read-week
 function renderNotePhoto(note) {
     const container = $('note-photo');
     container.replaceChildren();
-    if (!note.hasImage) return;
-    const photo = document.createElement('img');
-    photo.alt = typeof note.imageAlt === 'string' ? note.imageAlt : 'Photo from week ' + note.week;
-    photo.decoding = 'async';
-    photo.addEventListener('error', () => photo.remove(), { once: true });
-    photo.src = 'api/weekly-notes?image=' + note.week;
-    container.append(photo);
+    const count = Number.isInteger(note.photoCount) ? note.photoCount : Number(Boolean(note.hasImage));
+    for (let i = 0; i < count; i++) {
+        const photo = document.createElement('img');
+        photo.alt = note.photoAlts?.[i] || (i === 0 && note.imageAlt) || 'Photo from week ' + note.week;
+        photo.decoding = 'async';
+        photo.loading = i === 0 ? 'eager' : 'lazy';
+        photo.addEventListener('error', () => photo.remove(), { once: true });
+        photo.src = 'api/weekly-notes?image=' + note.week + '&photo=' + i;
+        container.append(photo);
+    }
 }
 async function load() {
     $('retry-load').hidden = true;

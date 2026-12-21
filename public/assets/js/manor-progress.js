@@ -1,27 +1,27 @@
 import { huntFreePlay } from './hunt-mode.js';
 import {HUNTERS,POWERS,weeklyHunt,huntMap} from './hunt-config.js';
 import { CarnivalStore } from './save-manager.js';
-import { PRIZES, OUTFITS, weekNumber, beginMaze,recordJourney, WEEKLY_RESET, claimMazePrize, huntOutfit, unlockedOutfits } from './game-rules.js';
+import { PRIZES, OUTFITS, huntWeekNumber, activeHunt, beginMaze,recordJourney, WEEKLY_RESET, claimMazePrize, huntOutfit, unlockedOutfits } from './game-rules.js';
 import { loadContent, text } from './content-loader.js';
 import { playBoxSound } from './box-audio.js';
 class HuntArt extends Map {constructor(catalog){super();this.catalog=catalog;}get(id){if(!this.has(id)){const item=this.catalog.find(x=>x.id===id);if(!item?.image)return;const image=new Image();image.src=item.image.endsWith('.webp')?item.image.replace('assets/images/','assets/images/thumbs/'):item.image;this.set(id,image);}return super.get(id);}}
 const store=new CarnivalStore(),images=new HuntArt(PRIZES);
 const bridge = {
-    outfit: 'royal', loot: [], images, hunt:weeklyHunt(weekNumber()), practice:false, practiceRun:null, powers:POWERS, get map(){return huntMap(this.hunt)},
+    outfit: 'royal', loot: [], images, hunt:weeklyHunt(huntWeekNumber()), practice:false, practiceRun:null, powers:POWERS, get map(){return huntMap(this.hunt)},
     get peanut() { return this.practice?{found:false,count:0}:store.state.manorPeanut; },
     savePeanut(found, count) { if(this.practice)return;store.change(s => { s.manorPeanut = {found, count}; }); },
-    async begin() { await ready;this.practice=huntFreePlay(store.profile)&&document.getElementById('practice-toggle')?.checked;if(this.practice){this.hunt={hunter:document.getElementById('hunter-select').value,map:Number(document.getElementById('map-select').value)};this.outfit=huntOutfit(store.state,document.getElementById('power-select').value);this.practiceRun={peanutSeed:Math.floor(Math.random()*1e6),week:weekNumber(),hunt:this.hunt,outfit:this.outfit,status:'active',loot:[{id:'frog',claimed:false}],checkpoint:null};this.loot=this.practiceRun.loot;document.querySelector('.player-card img').src=OUTFITS.find(o=>o.id===this.outfit)?.image||OUTFITS[0].image;return structuredClone(this.practiceRun);}let run; store.change(s => { run = beginMaze(s, weekNumber()); }); if(run){this.hunt=run.hunt;this.outfit=run.outfit||store.state.outfit;}return run ? structuredClone(run) : null; },
-    checkpoint(checkpoint) { if(this.practice)return; if (store.state.manorRun?.status === 'active')
+    async begin() { await ready;this.practice=huntFreePlay(store.profile)&&document.getElementById('practice-toggle')?.checked;if(this.practice){this.hunt={hunter:document.getElementById('hunter-select').value,map:Number(document.getElementById('map-select').value)};this.outfit=huntOutfit(store.state,document.getElementById('power-select').value);this.practiceRun={peanutSeed:Math.floor(Math.random()*1e6),week:huntWeekNumber(),hunt:this.hunt,outfit:this.outfit,status:'active',loot:[{id:'frog',claimed:false}],checkpoint:null};this.loot=this.practiceRun.loot;document.querySelector('.player-card img').src=OUTFITS.find(o=>o.id===this.outfit)?.image||OUTFITS[0].image;return structuredClone(this.practiceRun);}let run; store.change(s => { run = beginMaze(s, huntWeekNumber()); }); if(run){this.hunt=run.hunt;this.outfit=run.outfit||store.state.outfit;}return run ? structuredClone(run) : null; },
+    checkpoint(checkpoint) { if(this.practice)return; if (activeHunt(store.state))
         store.change(s => { s.manorRun.checkpoint = checkpoint; }, {game:true}); },
     flush() { if (!this.practice) void store.flushGame(); },
-    claim(index) { if(this.practice){const x=this.practiceRun?.loot[index];if(!x||x.claimed)return null;x.claimed=true;return {id:x.id,isNew:false,name:'A little treasure'};}let reward; store.change(s => { reward = claimMazePrize(s, index); }); if (reward) { playBoxSound(); void store.flushGame(); } return reward ? { ...reward, name: PRIZES.find(p => p.id === reward.id).name } : null; },
-    finish(won) { if(this.practice)return; if (store.state.manorRun?.status !== 'active')
+    claim(index) { if(this.practice){const x=this.practiceRun?.loot[index];if(!x||x.claimed)return null;x.claimed=true;return {id:x.id,isNew:false,name:'A little treasure'};}if(!activeHunt(store.state))return null;let reward; store.change(s => { reward = claimMazePrize(s, index); }); if (reward) { playBoxSound(); void store.flushGame(); } return reward ? { ...reward, name: PRIZES.find(p => p.id === reward.id).name } : null; },
+    finish(won) { if(this.practice)return; if (!activeHunt(store.state))
         return; store.change(s => { s.manorRun.status = won ? 'won' : 'lost'; s.manorRun.checkpoint = null; s.stats.rounds++; if (won)
         s.stats.manorWins++; recordJourney(s,won?'maze-win':'maze-loss'); }); void store.flushGame(); }
 };
 window.CarnivalManor = bridge;
-store.subscribe(s => { if(!bridge.practice){bridge.outfit = huntOutfit(s,s.manorRun?.status==='active'?s.manorRun.outfit:s.outfit); bridge.hunt=s.manorRun?.status==='active'?s.manorRun.hunt:weeklyHunt(weekNumber());} if(!bridge.practice)bridge.loot = s.manorRun?.loot || []; });
-const ready = (async () => { await loadContent(); window.CarnivalText = text; await store.load(); setupHunt();document.querySelector('.player-card img').src=OUTFITS.find(o=>o.id===bridge.outfit)?.image||OUTFITS[0].image;document.querySelector('.espurr-portrait img').src=OUTFITS.find(o=>o.id===bridge.outfit)?.image||OUTFITS[0].image;const button = document.getElementById('start'); button.disabled = false; const active = store.state.manorRun?.status === 'active', used = store.state.mazeWeeks.includes(weekNumber()); button.textContent = active ? 'Resume this week’s adventure →' : used ? 'See this week’s result →' : 'Enter this week’s gardens →';if(document.getElementById('practice-toggle')?.checked)button.textContent='Explore this adventure →'; })();
+store.subscribe(s => { if(!bridge.practice){bridge.outfit = huntOutfit(s,activeHunt(s)?.outfit||s.outfit); bridge.hunt=activeHunt(s)?.hunt||weeklyHunt(huntWeekNumber());} if(!bridge.practice)bridge.loot = s.manorRun?.loot || []; });
+const ready = (async () => { await loadContent(); window.CarnivalText = text; await store.load(); setupHunt();document.querySelector('.player-card img').src=OUTFITS.find(o=>o.id===bridge.outfit)?.image||OUTFITS[0].image;document.querySelector('.espurr-portrait img').src=OUTFITS.find(o=>o.id===bridge.outfit)?.image||OUTFITS[0].image;const button = document.getElementById('start'); button.disabled = false; const active = Boolean(activeHunt(store.state)), used = store.state.mazeWeeks.includes(huntWeekNumber()); button.textContent = active ? 'Resume this week’s adventure →' : used ? 'See this week’s result →' : 'Enter this week’s gardens →';if(document.getElementById('practice-toggle')?.checked)button.textContent='Explore this adventure →'; })();
 
 function setupHunt(){
  const section=document.createElement('div');section.className='hunt-ability';section.id='hunt-ability';document.getElementById('overlay-copy').after(section);
@@ -73,8 +73,8 @@ function setupHunt(){
   show(practice?{hunter:h.value,map:Number(m.value)}:bridge.hunt,practice?ability.value:bridge.outfit,practice);
   if(practice)start.textContent='Explore this adventure →';
   else {
-   const active=store.state.manorRun?.status==='active';
-   const used=store.state.mazeWeeks.includes(weekNumber());
+   const active=Boolean(activeHunt(store.state));
+   const used=store.state.mazeWeeks.includes(huntWeekNumber());
    start.textContent=active?'Resume this week’s adventure →':used?'See this week’s result →':'Enter this week’s gardens →';
   }
  };
