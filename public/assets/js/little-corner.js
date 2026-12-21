@@ -11,7 +11,13 @@ const status = $('corner-status');
 const page = await openPersonalPage('tree');
 if (page) {
     try { await setupGarden(await openCloudPage(page.profile,'garden')); }
-    catch(error) { status.textContent=error.message; }
+    catch(error) {
+        await setupGarden({revision:-1,write:async()=>{throw Error('Cloud saving is unavailable. Reopen the garden to try again.');}});
+        status.textContent=error.message;
+        const retry=document.createElement('button');
+        retry.className='button soft';retry.textContent='Try again';retry.onclick=()=>location.reload();
+        status.append(' ',retry);
+    }
 }
 
 async function setupGarden(cloud) {

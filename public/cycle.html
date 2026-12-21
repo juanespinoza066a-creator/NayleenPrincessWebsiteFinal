@@ -14,13 +14,9 @@
 </head>
 <body class="personal-page calendar-page">
 <main>
-  <header class="calendar-header"><a class="button soft" href="carnival.html">‹ Palace</a><h1>Calendar</h1></header>
+  <header class="calendar-header"><a class="button soft" href="carnival.html">Close</a><h1>Period tracker</h1></header>
   <p id="cycle-status" class="sr-only" role="status"></p>
   <div data-personal-page hidden>
-    <nav class="calendar-switch" aria-label="Calendar views">
-      <button type="button" id="dates-view" aria-pressed="true">Calendar</button>
-      <button type="button" id="period-view" aria-pressed="false">Period tracker</button>
-    </nav>
     <section class="personal-card calendar-card" aria-labelledby="month-heading">
       <div class="month-bar">
         <button type="button" id="prev-month" aria-label="Previous month">‹</button>
@@ -30,14 +26,9 @@
       </div>
       <div class="month-grid" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div id="month-days" class="month-grid" aria-label="Choose a date"></div>
-      <div id="calendar-legend" class="calendar-legend" hidden><span><i></i> Logged period</span><span><i></i> Estimated period</span><span><i></i> Possible ovulation</span></div>
+      <div id="calendar-legend" class="calendar-legend"><span><i></i> Logged period</span><span><i></i> Estimated period</span><span><i></i> Possible ovulation</span></div>
     </section>
-    <section id="special-dates" class="personal-card">
-      <div class="calendar-card-heading"><h2 id="special-heading">Special dates</h2><button class="button soft" id="load-special" type="button">Load dates</button></div>
-      <p id="dates-message">Load your saved dates to see them on the calendar.</p>
-      <ul id="date-entries"></ul>
-    </section>
-    <div id="period-details" hidden>
+    <div id="period-details">
       <section class="personal-card">
         <div class="calendar-stats">
           <div><span>Next estimated start</span><strong id="next-period">—</strong></div>

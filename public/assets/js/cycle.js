@@ -25,18 +25,12 @@ async function openCalendar() {
     let saving = false;
     let tests = new Set((Array.isArray(savedTests) ? savedTests : []).filter(validDay));
     let selected = localDay(), month = selected.slice(0, 7), editing = '';
-    let tracking = location.hash === '#period', events = [], datesLoaded = false;
     const start = $('cycle-start'), end = $('cycle-end'), history = $('cycle-history');
     const selection = $('cycle-selection'), message = $('cycle-current'), editor = $('cycle-editor');
     const dateFormat = new Intl.DateTimeFormat(undefined, {month:'long',year:'numeric',timeZone:'UTC'});
     const range = ({start, end}) => readableDay(start) + (start === end ? '' : ' – ' + readableDay(end));
     const activeEntry = () => entries.find(entry => entry.start === editing);
     const today = () => localDay();
-    const specialOn = day => {
-        const [year, month, date] = day.split('-').map(Number);
-        return events.filter(event => event.month === month && event.day <= date && date <= (event.endDay ?? event.day) &&
-            (event.year == null || event.year === year || event.recurring === true));
-    };
     function resetEditor(keepOpen = false) {
         editing = '';
         start.max = end.max = today();
@@ -87,13 +81,7 @@ async function openCalendar() {
             button.setAttribute('aria-pressed', String(date === selected));
             if (date === selected) toFocus = button;
             if (date === current) { button.classList.add('today'); button.setAttribute('aria-current','date'); }
-            if (!tracking) {
-                const special = specialOn(date);
-                if (special.length) {
-                    button.classList.add('special');
-                    labels.push(...special.map(event => event.title));
-                }
-            } else {
+            {
                 const actual = ranges.some(entry => date >= entry.start && date <= entry.end);
                 const forecast = estimate && !estimate.past && date >= estimate.start && date <= [estimate.end,estimate.estimatedEnd].sort().at(-1);
                 const ovulation = estimate?.ovulation;
@@ -135,16 +123,6 @@ async function openCalendar() {
         const estimate = periodEstimate(entries, current);
         const ranges = sorted.map((entry, i) => ({start:entry.start, end:entry.end || (i === 0 ? current : entry.start)}));
         drawMonth(estimate, current, ranges, focus);
-        if (!tracking) {
-            const items = specialOn(selected).map(event => {
-                const item = document.createElement('li');
-                item.textContent = event.title;
-                return item;
-            });
-            $('date-entries').replaceChildren(...items);
-            if (datesLoaded) $('dates-message').textContent = readableDay(selected) + (items.length ? '' : ' · No special dates');
-            return;
-        }
         $('last-period').textContent = latest ? readableDay(latest.start) : '—';
         $('next-period').textContent = estimate ? range(estimate) : '—';
         $('estimate-details').textContent = !estimate ? 'Log four period starts to see your first estimate.' :
@@ -201,20 +179,6 @@ async function openCalendar() {
         if (next.getUTCFullYear() >= 1900 && next.getUTCFullYear() <= 2200)
             go(next.toISOString().slice(0, 10));
     }
-    function view(period) {
-        tracking = period;
-        $('dates-view').setAttribute('aria-pressed', String(!period));
-        $('period-view').setAttribute('aria-pressed', String(period));
-        $('special-dates').hidden = period;
-        $('calendar-legend').hidden = !period;
-        $('period-details').hidden = !period;
-        render();
-    }
-    $('dates-view').onclick = () => { location.hash = 'dates'; view(false); };
-    $('period-view').onclick = () => { location.hash = 'period'; view(true); };
-    window.addEventListener('hashchange', () => {
-        if (tracking !== (location.hash === '#period')) view(location.hash === '#period');
-    });
     $('prev-month').onclick = () => changeMonth(-1);
     $('next-month').onclick = () => changeMonth(1);
     $('calendar-today').onclick = () => go(today());
@@ -261,31 +225,6 @@ async function openCalendar() {
         render();
         inform(tests.has(selected) ? 'Positive LH test saved to your Palace.' : 'Logged test removed.');
     };
-    $('load-special').onclick = async event => {
-        const button = event.currentTarget;
-        button.disabled = true;
-        $('dates-message').textContent = 'Opening your special dates…';
-        const load = async route => {
-            const response = await fetch('api/' + route, {
-                headers:{'X-Palace-Profile':page.profile},cache:'no-store',signal:AbortSignal.timeout(10000)
-            });
-            if (!response.ok) throw Error('Couldn’t load dates.');
-            const data = await response.json();
-            if (data.profile !== page.profile) throw Error('The signed-in profile changed.');
-            return data;
-        };
-        const [shared, personal] = await Promise.allSettled([load('updates'), load('companion')]);
-        if (shared.status === 'rejected' && personal.status === 'rejected') {
-            $('dates-message').textContent = 'Connect and sign in to load your special dates.';
-        } else {
-            const official = shared.value?.specialDates?.events, custom = personal.value?.companion?.calendar;
-            events = [...(Array.isArray(official) ? official : []), ...(Array.isArray(custom) ? custom : [])];
-            datesLoaded = true;
-            button.textContent = 'Refresh dates';
-            render();
-        }
-        button.disabled = false;
-    };
     resetEditor();
-    view(tracking);
+    render();
 }

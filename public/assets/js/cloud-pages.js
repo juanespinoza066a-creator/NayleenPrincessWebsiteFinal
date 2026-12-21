@@ -7,6 +7,7 @@ export async function openCloudPage(profile, part) {
     async function request(options) {
         const response=await fetch(url,{headers,cache:'no-store',signal:AbortSignal.timeout(10000),...options});
         const data=await response.json().catch(()=>null);
+        if(response.status===404)throw Error('The cloud-save update is missing from this Palace website.');
         if (!response.ok || !Number.isInteger(data?.revision)) throw Error(data?.error || 'Couldn’t open your cloud save.');
         return data;
     }

@@ -66,7 +66,9 @@ export default async function handler(req, res) {
         });
         if (!rows?.length) return reply(res,409,{error:'This page changed on another device. Reopen it before saving.'});
         return reply(res,200,rows[0]);
-    } catch {
+    } catch (error) {
+        if (['42P01','PGRST205','42501'].includes(error.dbCode))
+            return reply(res,503,{error:'Cloud storage hasn’t been set up for this Palace site yet.'});
         return reply(res,503,{error:'Cloud saving is unavailable. Check your connection and try again.'});
     }
 }

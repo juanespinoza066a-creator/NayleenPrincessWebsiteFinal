@@ -36,6 +36,13 @@ function setupExchange() {
         const snapshot=structuredClone(draft);
         dirty=false;
         try {
+            if (!cloud[peer]) {
+                cloud[peer]=await openCloudPage(page.profile,'draft-'+peer);
+                if (cloud[peer].value && cloud[peer].value.id!==snapshot.id) {
+                    delete cloud[peer];
+                    throw Error('A different cloud draft exists. Copy your current text before reopening.');
+                }
+            }
             await cloud[peer].write(snapshot);
             if (peer===other && !dirty) status.textContent='Draft saved to your Palace.';
         } catch(error) {
@@ -70,10 +77,20 @@ function setupExchange() {
             }
             draft=drafts[peer]??=cloud[peer].value || newDraft();
             message.value=draft.message;paint(paper,draft.drawing);
+            paper.closest('details').open=draft.drawing.length>0;
             $('shared-compose').hidden=$('inbox').hidden=false;
             status.textContent='';
             list.replaceChildren();empty.textContent='Refresh to see your latest notes.';
-        } catch(error) { status.textContent=error.message;recipient.value=other; }
+        } catch(error) {
+            recipient.value=other;
+            if (!draft) {
+                draft=drafts[peer]??=legacy?.[peer] || newDraft();
+                message.value=draft.message;paint(paper,draft.drawing);
+            paper.closest('details').open=draft.drawing.length>0;
+                $('shared-compose').hidden=$('inbox').hidden=false;
+            }
+            status.textContent=error.message;
+        }
         finally { loading=false;recipient.disabled=false; }
     }
     $('recipient-picker').hidden=page.profile!=='juan';
@@ -141,8 +158,9 @@ function setupExchange() {
             const result=await response.json();
             if(!response.ok||!result.sent)throw Error(result.error||'Couldn’t upload your note.');
             clearTimeout(timer);dirty=false;
-            try { await cloud[peer].write(null); }
+            try { if (cloud[peer]?.value?.id===outgoing.id) await cloud[peer].write(null); }
             catch { status.textContent='Letter sent. Couldn’t clear the old cloud draft.'; return; }
+            if (legacy?.[peer]?.id===outgoing.id) { delete legacy[peer]; if(Object.keys(legacy).length) page.write(legacy); else page.forget(); }
             delete drafts[peer];await selectPeer(peer);status.textContent='Letter sent ♡';
         }catch(error){status.textContent=error.message+' Your draft is still here.';}
         finally{form.inert=false;recipient.disabled=false;upload.disabled=false;}
