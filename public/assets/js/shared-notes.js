@@ -123,6 +123,7 @@ function setupExchange() {
     $('undo-drawing').onclick=()=>{if(draft&&pointer===null){draft.drawing.pop();keep();paint(paper,draft.drawing);}};
     $('clear-drawing').onclick=()=>{if(draft&&pointer===null){draft.drawing=[];keep();paint(paper,draft.drawing);}};
     function render(notes){
+        window.PalaceWidget?.publish?.('letters',JSON.stringify({profile:page.profile,value:{notes,peer:other}}));
         const cards=notes.map(note=>{
             const item=document.createElement('article');item.className='inbox-note';
             const by=document.createElement('h3'),text=document.createElement('p');

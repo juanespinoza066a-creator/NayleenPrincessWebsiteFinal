@@ -121,6 +121,7 @@ async function openCalendar() {
         const sorted = [...entries].sort((a,b) => b.start.localeCompare(a.start));
         const latest = sorted.find(entry => entry.start <= current);
         const estimate = periodEstimate(entries, current);
+        if(cloud)window.PalaceWidget?.publish?.('cycle',JSON.stringify({profile:page.profile,value:{periods:entries,lh:[...tests]}}));
         const ranges = sorted.map((entry, i) => ({start:entry.start, end:entry.end || (i === 0 ? current : entry.start)}));
         drawMonth(estimate, current, ranges, focus);
         $('last-period').textContent = latest ? readableDay(latest.start) : '—';

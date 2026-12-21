@@ -14,15 +14,19 @@ export async function openCloudPage(profile, part) {
         if (!response.ok) throw Error(data?.error || 'Couldn’t open your cloud save.');
         return data;
     }
+    const cacheKey='palace-page-cache:'+profile+':'+part;
+    let cached;
+    try { cached=JSON.parse(sessionStorage.getItem(cacheKey)); } catch {}
     let first;
     try {
         url='api/companion?personal='+query;
-        first=await request();
+        first=cached && Number.isInteger(cached.data?.revision) && Date.now()-cached.time<30000 ? cached.data : await request();
     } catch(error) {
         if(!error.missingRoute)throw error;
         url='api/personal-pages?part='+query;
         first=await request();
     }
+    try { sessionStorage.setItem(cacheKey,JSON.stringify({data:first,time:Date.now()})); } catch {}
     let revision = first.revision;
     let queue = Promise.resolve();
     const page = {
@@ -36,6 +40,9 @@ export async function openCloudPage(profile, part) {
                 });
                 revision = state.revision;
                 page.value = JSON.parse(snapshot);
+                page.revision=revision;
+                try { sessionStorage.setItem(cacheKey,JSON.stringify({data:{...first,value:page.value,revision},time:Date.now()})); } catch {}
+                window.dispatchEvent?.(new CustomEvent('palace-cloud-saved',{detail:{profile,part,value:page.value}}));
             });
             queue = next;
             return next;

@@ -15,7 +15,7 @@ export function ensureCodeLogin() {
 async function request(method='GET',data) {const r=await fetch('api/code-session',{method,cache:'no-store',signal:AbortSignal.timeout(8000),headers:{'Content-Type':'application/json',...(method==='GET'&&document.querySelector('#outfits,#world,#crunch-balance')?{'X-Palace-Load':'progress'}:{})},body:data?JSON.stringify(data):undefined});let payload;try{payload=await r.json()}catch{throw new Error('The Palace couldn’t open just now. Try again in a moment.')}if(!r.ok)throw new Error(payload.error||'Please try again.');return payload;}
 async function openLogin() {
  const panel=document.createElement('div');panel.className='code-account';const label=document.createElement('span'),logout=document.createElement('button');logout.type='button';logout.className='text-button';logout.textContent='Sign out';logout.hidden=true;panel.append(label,logout);document.body.append(panel);
- logout.onclick=async()=>{logout.disabled=true;try{await Promise.all([...beforeLogout].map(fn=>fn()));await request('DELETE');if(DEVICE_MODE)forgetIdentity();location.reload()}catch(e){label.textContent=e.message;logout.disabled=false}};
+ logout.onclick=async()=>{logout.disabled=true;try{await Promise.all([...beforeLogout].map(fn=>fn()));await request('DELETE');window.PalaceWidget?.clear?.();if(DEVICE_MODE)forgetIdentity();location.reload()}catch(e){label.textContent=e.message;logout.disabled=false}};
  const labels = {
   testing: 'Testing profile',
   juan: 'Juan’s cloud save ♡',
@@ -23,6 +23,7 @@ async function openLogin() {
  };
  const mark = profile => {
   panel.setAttribute('data-profile', profile);
+  window.PalaceWidget?.publish?.('identity',JSON.stringify({profile,value:{}}));
   label.textContent = labels[profile] ?? labels.nayleen;
   logout.hidden = false;
  };

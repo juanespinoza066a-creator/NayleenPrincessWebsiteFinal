@@ -70,7 +70,9 @@ async function setupGarden(cloud) {
             for (const frame of (old.frames ?? []).filter(validFrame)) void album.remove(frame);
         } catch(error) { status.textContent=error.message; }
     }
-    let selectedSlot=0, frameSlot=0, pending=false, catalog, photoLoading=false, timer;
+    let selectedSlot=0, frameSlot=0, pending=false, catalog, photoLoading=false, timer, edits=0, confirmed=state;
+    const album=frameAlbum(page.profile);
+    const frameImages=new Map();
     function card(name, image, action) {
         const button=document.createElement('button'), label=document.createElement('span');
         button.type='button';button.className='garden-choice';button.onclick=action;
@@ -83,11 +85,19 @@ async function setupGarden(cloud) {
     }
     async function keep(next) {
         if (cloud.preview) { state=next;previewMessage();return true; }
-        if (pending) return false;
-        pending=true;status.textContent='Saving to your Palace…';
-        try { await cloud.write(next);state=next;status.textContent='Saved to your Palace.';return true; }
-        catch(error) { status.textContent=error.message;return false; }
-        finally { pending=false; }
+        const version=++edits;
+        state=next;
+        status.textContent='Saving…';
+        cloud.write(next).then(()=>{
+            confirmed=next;
+            if(version===edits)status.textContent='Saved to your Palace.';
+            window.PalaceWidget?.publish?.('garden',JSON.stringify({profile:page.profile,value:{...next,outfit:outfit.id}}));
+        }).catch(error=>{
+            if(version!==edits)return;
+            state=confirmed;drawScene();drawDecor();drawFrames();
+            status.textContent=error.message+' Your last saved corner is restored.';
+        });
+        return true;
     }
     function growth() {
         const days=Math.max(0,daysBetween('2026-08-02',localDay())), week=Math.floor(days/7);
@@ -144,7 +154,13 @@ async function setupGarden(cloud) {
             button.type='button';button.className='garden-frame';button.textContent='+';button.dataset.frameStyle=state.frameStyles[i];
             button.setAttribute('aria-label',(frame?'Change photo in frame ':'Add photo to frame ')+(i+1));
             button.onclick=()=>openPicker(i);
-            if(frame){const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=photoUrl(frame);img.onerror=()=>img.remove();button.append(img);}
+            if(frame){
+                const key=frame.week+':'+frame.index;
+                let img=frameImages.get(key);
+                if(!img){img=document.createElement('img');img.alt='';img.src=photoUrl(frame);img.onload=()=>void album.remember(frame,img);
+                    void album.read(frame).then(blob=>{if(blob){const url=URL.createObjectURL(blob);img.src=url;const current=frames.children[i]?.querySelector('img');if(current)current.src=url;}});frameImages.set(key,img);}
+                const show=img.cloneNode();show.onerror=()=>show.remove();button.append(show);
+            }
             return button;
         }));
     }
@@ -161,7 +177,7 @@ async function setupGarden(cloud) {
         photos.replaceChildren(...catalog.map(frame=>{
             const button=card(frame.label,null,()=>void setFrame({week:frame.week,index:frame.index}));
             const img=document.createElement('img');img.alt=frame.alt;img.loading='lazy';
-            button.disabled=true;img.onload=()=>{button.disabled=false;};
+            button.disabled=true;img.onload=()=>{button.disabled=false;frameImages.set(frame.week+':'+frame.index,img);void album.remember(frame,img);};
             img.onerror=()=>{retry.hidden=false;button.lastChild.textContent=frame.label+' · Unavailable';};
             img.src=photoUrl(frame);button.prepend(img);return button;
         }));
@@ -192,4 +208,5 @@ async function setupGarden(cloud) {
     };
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)growth();});
     growth();drawScene();drawDecor();drawFrames();
+    if(!cloud.preview)window.PalaceWidget?.publish?.('garden',JSON.stringify({profile:page.profile,value:{...state,outfit:outfit.id}}));
 }

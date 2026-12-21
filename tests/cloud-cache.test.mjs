@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+const memory=new Map();
+globalThis.window={};
+globalThis.sessionStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};
+const {openCloudPage}=await import('../public/assets/js/cloud-pages.js');
+let requests=0;
+globalThis.fetch=async(_url,options)=>{
+    requests++;
+    if(options.method==='PUT')return Response.json({revision:2});
+    return Response.json({revision:1,value:{theme:'lavender'}});
+};
+const first=await openCloudPage('testing','garden');
+assert.equal(requests,1);
+await first.write({theme:'garden'});
+assert.equal(requests,2);
+const next=await openCloudPage('testing','garden');
+assert.equal(requests,2);
+assert.equal(next.value.theme,'garden');
+await openCloudPage('juan','garden');
+assert.equal(requests,3);
+const cache=JSON.parse(memory.get('palace-page-cache:testing:garden'));
+cache.time-=31000;
+memory.set('palace-page-cache:testing:garden',JSON.stringify(cache));
+await openCloudPage('testing','garden');
+assert.equal(requests,4);
+console.log('PASS: short-lived page cache, cloud-acknowledged writes, profile isolation and stale refresh.');
